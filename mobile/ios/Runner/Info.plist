@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>La app usa la cámara para adjuntar evidencias fotográficas a tus reportes.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>La app accede a tus fotos para adjuntar evidencias a tus reportes.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

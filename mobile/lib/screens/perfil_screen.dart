@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/fechas.dart';
+import '../widgets/boton_tema.dart';
 import '../widgets/common.dart';
 
 class PerfilScreen extends StatefulWidget {
@@ -43,6 +44,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   Future<void> _guardarPerfil() async {
+    if (!mounted) return;
     if (!_formulario.currentState!.validate()) return;
 
     final token = context.read<AuthProvider>().token;
@@ -59,17 +61,21 @@ class _PerfilScreenState extends State<PerfilScreen> {
         'nombre': _nombre.text.trim(),
         'telefono': _telefono.text.trim(),
       }, token: token);
+      if (!mounted) return;
       setState(() => _mensaje = 'Datos actualizados correctamente');
     } on ApiException catch (error) {
+      if (!mounted) return;
       setState(() => _error = error.message);
     } catch (error) {
+      if (!mounted) return;
       setState(() => _error = error.toString());
     } finally {
-      setState(() => _cargando = false);
+      if (mounted) setState(() => _cargando = false);
     }
   }
 
   Future<void> _cambiarPassword() async {
+    if (!mounted) return;
     final token = context.read<AuthProvider>().token;
     if (token == null) return;
 
@@ -89,15 +95,18 @@ class _PerfilScreenState extends State<PerfilScreen> {
         'password_actual': _passwordActual.text,
         'password_nueva': _passwordNueva.text,
       }, token: token);
+      if (!mounted) return;
       _passwordActual.clear();
       _passwordNueva.clear();
       setState(() => _mensaje = 'Contraseña actualizada');
     } on ApiException catch (error) {
+      if (!mounted) return;
       setState(() => _error = error.message);
     } catch (error) {
+      if (!mounted) return;
       setState(() => _error = error.toString());
     } finally {
-      setState(() => _cargando = false);
+      if (mounted) setState(() => _cargando = false);
     }
   }
 
@@ -170,6 +179,28 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 ),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SeccionTitulo(
+                  titulo: 'Apariencia',
+                  icono: Icons.dark_mode_outlined,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Elige cómo se ve la app. Tu preferencia se guarda para la próxima vez.',
+                  style: TextStyle(color: context.palette.muted, fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                const BotonTema(),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -258,12 +289,15 @@ class _PerfilScreenState extends State<PerfilScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.green.shade50,
+              color: context.palette.successSoft,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               _mensaje!,
-              style: const TextStyle(color: AppColors.success, fontSize: 12),
+              style: TextStyle(
+                color: context.palette.successText,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
@@ -272,12 +306,15 @@ class _PerfilScreenState extends State<PerfilScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.red.shade50,
+              color: context.palette.dangerSoft,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               _error!,
-              style: const TextStyle(color: AppColors.danger, fontSize: 12),
+              style: TextStyle(
+                color: context.palette.dangerText,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
@@ -293,20 +330,20 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   icono: Icons.location_city_outlined,
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Esta plataforma atiende únicamente reportes dentro de Los Mochis, Sinaloa.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: TextStyle(color: context.palette.muted, fontSize: 12),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Miembro desde ${usuario?.fechaRegistro != null ? DateFormat('dd MMM yyyy', 'es_MX').format(usuario!.fechaRegistro!) : '—'}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                  'Miembro desde ${usuario?.fechaRegistro != null ? formatearFecha(usuario!.fechaRegistro!) : '—'}',
+                  style: TextStyle(color: context.palette.muted, fontSize: 11),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   AppConfig.apiBaseUrl,
-                  style: const TextStyle(
-                    color: AppColors.primary,
+                  style: TextStyle(
+                    color: context.palette.accent,
                     fontSize: 10,
                     fontFamily: 'monospace',
                   ),

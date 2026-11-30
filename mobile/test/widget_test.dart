@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monitor_servicios_publicos/providers/auth_provider.dart';
+import 'package:monitor_servicios_publicos/providers/theme_provider.dart';
 import 'package:provider/provider.dart';
 
 import 'package:monitor_servicios_publicos/main.dart';
@@ -9,7 +10,13 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(value: AuthProvider(), child: const MiApp()),
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: AuthProvider()),
+          ChangeNotifierProvider.value(value: ThemeProvider()),
+        ],
+        child: const MiApp(),
+      ),
     );
 
     expect(find.text('Monitoreo de Servicios Públicos'), findsOneWidget);

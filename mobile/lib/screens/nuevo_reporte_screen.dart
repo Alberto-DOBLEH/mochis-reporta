@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart' as latlong;
@@ -127,16 +128,60 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
   }
 
   Future<void> _tomarFoto() async {
-    final foto = await _selector.pickImage(
-      source: ImageSource.camera,
-      imageQuality: 80,
-    );
-    if (foto != null) _agregarFotos([foto]);
+    try {
+      final foto = await _selector.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 80,
+      );
+      if (!mounted) return;
+      if (foto != null) _agregarFotos([foto]);
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      _aviso(_mensajeErrorCamara(error.code));
+    } catch (_) {
+      if (!mounted) return;
+      _aviso('No se pudo abrir la cámara. Intenta de nuevo.');
+    }
   }
 
   Future<void> _elegirGaleria() async {
-    final fotos = await _selector.pickMultiImage(imageQuality: 80);
-    _agregarFotos(fotos);
+    try {
+      final fotos = await _selector.pickMultiImage(imageQuality: 80);
+      if (!mounted) return;
+      _agregarFotos(fotos);
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      _aviso(_mensajeErrorGaleria(error.code));
+    } catch (_) {
+      if (!mounted) return;
+      _aviso('No se pudo abrir la galería. Intenta de nuevo.');
+    }
+  }
+
+  String _mensajeErrorCamara(String codigo) {
+    switch (codigo) {
+      case 'camera_access_denied':
+        return 'No diste permiso para usar la cámara. '
+            'Habilítalo en Ajustes > Aplicaciones > Permisos > Cámara.';
+      case 'camera_access_restricted':
+        return 'El uso de la cámara está restringido en este dispositivo.';
+      case 'no_available_camera':
+        return 'No se encontró una cámara disponible en este dispositivo.';
+      default:
+        return 'No se pudo abrir la cámara. Intenta de nuevo.';
+    }
+  }
+
+  String _mensajeErrorGaleria(String codigo) {
+    switch (codigo) {
+      case 'photo_access_denied':
+        return 'No diste permiso para acceder a tus fotos. '
+            'Habilítalo en Ajustes > Aplicaciones > Permisos.';
+      case 'photo_access_restricted':
+        return 'El acceso a tus fotos está restringido en este dispositivo.';
+      default:
+        return 'No se pudo abrir la galería. Intenta de nuevo.';
+    }
   }
 
   void _agregarFotos(List<XFile> nuevas) {
@@ -271,10 +316,10 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
               alignment: Alignment.centerLeft,
               child: Text(
                 titulos[_paso],
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.text,
+                  color: context.palette.text,
                 ),
               ),
             ),
@@ -314,7 +359,7 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
               margin: EdgeInsets.only(right: indice == 3 ? 0 : 6),
               height: 5,
               decoration: BoxDecoration(
-                color: activo ? AppColors.primary : AppColors.border,
+                color: activo ? AppColors.primary : context.palette.border,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -339,9 +384,9 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'Selecciona el servicio afectado',
-          style: TextStyle(color: AppColors.muted, fontSize: 13),
+          style: TextStyle(color: context.palette.muted, fontSize: 13),
         ),
         const SizedBox(height: 14),
         GridView.builder(
@@ -365,10 +410,10 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.surface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: seleccionada ? color : AppColors.border,
+                    color: seleccionada ? color : context.palette.border,
                     width: seleccionada ? 2 : 1,
                   ),
                   boxShadow: seleccionada
@@ -398,10 +443,10 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
                     ),
                     Text(
                       categoria.nombre,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.text,
+                        color: context.palette.text,
                       ),
                     ),
                   ],
@@ -435,18 +480,27 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0FDFA),
+            color: context.palette.primarySoft,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFCCFBF1)),
+            border: Border.all(
+              color: context.palette.accent.withValues(alpha: 0.35),
+            ),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.info_outline, color: AppColors.primary, size: 19),
-              SizedBox(width: 10),
+              Icon(
+                Icons.info_outline,
+                color: context.palette.accent,
+                size: 19,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Describe qué sucede y dónde lo notaste. Esto ayuda al municipio a atenderlo más rápido.',
-                  style: TextStyle(color: AppColors.primaryDark, fontSize: 12),
+                  style: TextStyle(
+                    color: context.palette.onAccentSoft,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
@@ -493,13 +547,13 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: _ubicacionDetectada
-                ? const Color(0xFFF0FDF4)
-                : const Color(0xFFFFFBE6),
+                ? context.palette.successSoft
+                : context.palette.warningSoft,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: _ubicacionDetectada
-                  ? const Color(0xFFBBF7D0)
-                  : const Color(0xFFFDE68A),
+                  ? context.palette.successText.withValues(alpha: 0.4)
+                  : context.palette.warningBorder,
             ),
           ),
           child: Row(
@@ -507,8 +561,8 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
               Icon(
                 _ubicacionDetectada ? Icons.gps_fixed : Icons.gps_off,
                 color: _ubicacionDetectada
-                    ? AppColors.success
-                    : AppColors.amber,
+                    ? context.palette.successText
+                    : context.palette.warningText,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -519,19 +573,19 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
                       _ubicacionDetectada
                           ? 'Ubicación capturada automáticamente'
                           : 'Ubicación estimada del mapa',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.text,
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${_latitud.toStringAsFixed(6)}, ${_longitud.toStringAsFixed(6)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontFamily: 'monospace',
-                        color: AppColors.muted,
+                        color: context.palette.muted,
                       ),
                     ),
                   ],
@@ -544,7 +598,10 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.my_location, color: AppColors.primary),
+                    : Icon(
+                        Icons.my_location,
+                        color: context.palette.accent,
+                      ),
                 onPressed: _obteniendoUbicacion ? null : _obtenerUbicacion,
                 tooltip: 'Usar mi ubicación actual',
               ),
@@ -555,13 +612,16 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
           const SizedBox(height: 10),
           Text(
             _errorUbicacion!,
-            style: const TextStyle(color: AppColors.danger, fontSize: 12),
+            style: TextStyle(
+              color: context.palette.dangerText,
+              fontSize: 12,
+            ),
           ),
         ],
         const SizedBox(height: 14),
         Text(
           'Toca el mapa para ajustar el punto exacto si es necesario.',
-          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          style: TextStyle(color: context.palette.muted, fontSize: 12),
         ),
         const SizedBox(height: 8),
         ClipRRect(
@@ -583,17 +643,17 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Evidencias fotográficas',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: AppColors.text,
+                color: context.palette.text,
               ),
             ),
             Text(
               '${_fotos.length}/$_maximoFotos',
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              style: TextStyle(color: context.palette.muted, fontSize: 12),
             ),
           ],
         ),
@@ -664,9 +724,9 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
             ],
           ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'JPEG, PNG o WebP · máximo 3 fotos de 5 MB cada una.',
-          style: TextStyle(color: AppColors.muted, fontSize: 11),
+          style: TextStyle(color: context.palette.muted, fontSize: 11),
         ),
       ],
     );
@@ -689,22 +749,22 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
+                        color: context.palette.accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         _icono(_categoria?.icono),
-                        color: AppColors.primary,
+                        color: context.palette.accent,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         _categoria?.nombre ?? 'Servicio público',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.text,
+                          color: context.palette.text,
                         ),
                       ),
                     ),
@@ -735,23 +795,28 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0FDFA),
+            color: context.palette.primarySoft,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFCCFBF1)),
+            border: Border.all(
+              color: context.palette.accent.withValues(alpha: 0.35),
+            ),
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
                 Icons.visibility_outlined,
-                color: AppColors.primary,
+                color: context.palette.accent,
                 size: 18,
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Tu reporte quedará registrado como PENDIENTE. Podrás seguir su estado en “Mis reportes”.',
-                  style: TextStyle(color: AppColors.primaryDark, fontSize: 12),
+                  style: TextStyle(
+                    color: context.palette.onAccentSoft,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
@@ -762,12 +827,15 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.red.shade50,
+              color: context.palette.dangerSoft,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               _errorEnvio!,
-              style: const TextStyle(color: AppColors.danger, fontSize: 12),
+              style: TextStyle(
+                color: context.palette.dangerText,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
@@ -783,19 +851,19 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
         children: [
           Text(
             etiqueta.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.08,
-              color: AppColors.muted,
+              color: context.palette.muted,
             ),
           ),
           const SizedBox(height: 3),
           Text(
             valor,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppColors.text,
+              color: context.palette.text,
               height: 1.4,
             ),
           ),
@@ -807,9 +875,11 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
   Widget _barraAcciones() {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.palette.surface,
+        border: Border(
+          top: BorderSide(color: context.palette.border),
+        ),
       ),
       child: Row(
         children: [

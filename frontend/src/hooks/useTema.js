@@ -17,6 +17,12 @@ export function useTema() {
 
   useEffect(() => {
     document.documentElement.dataset.tema = tema;
+    document.documentElement.style.colorScheme = tema === "oscuro" ? "dark" : "light";
+
+    const metaTema = document.querySelector('meta[name="theme-color"]');
+    if (metaTema) {
+      metaTema.setAttribute("content", tema === "oscuro" ? "#0b1220" : "#0f766e");
+    }
 
     try {
       window.localStorage.setItem(CLAVE, tema);

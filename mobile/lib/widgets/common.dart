@@ -14,11 +14,11 @@ class Cargando extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(color: AppColors.primary),
+          CircularProgressIndicator(color: context.palette.accent),
           const SizedBox(height: 16),
           Text(
             mensaje,
-            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+            style: TextStyle(color: context.palette.muted, fontSize: 13),
           ),
         ],
       ),
@@ -56,7 +56,7 @@ class AvisoError extends StatelessWidget {
             Text(
               mensaje,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.text, fontSize: 14),
+              style: TextStyle(color: context.palette.text, fontSize: 14),
             ),
             if (onReintentar != null) ...[
               const SizedBox(height: 18),
@@ -80,7 +80,7 @@ class EstadoBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _color(estado);
+    final color = _color(estado, context.palette);
     final etiqueta = Reporte.estadoLabels[estado] ?? estado;
 
     return Semantics(
@@ -103,18 +103,18 @@ class EstadoBadge extends StatelessWidget {
     );
   }
 
-  static Color _color(String estado) {
+  static Color _color(String estado, AppPalette palette) {
     switch (estado) {
       case 'PENDIENTE':
-        return AppColors.amber;
+        return palette.warningText;
       case 'EN_PROCESO':
-        return AppColors.info;
+        return palette.infoText;
       case 'COMPLETADO':
-        return AppColors.success;
+        return palette.successText;
       case 'RECHAZADO':
-        return AppColors.danger;
+        return palette.dangerText;
       default:
-        return AppColors.muted;
+        return palette.muted;
     }
   }
 }
@@ -122,17 +122,19 @@ class EstadoBadge extends StatelessWidget {
 class SeccionTitulo extends StatelessWidget {
   final String titulo;
   final IconData icono;
-  final Color color;
+  final Color? color;
 
   const SeccionTitulo({
     super.key,
     required this.titulo,
     required this.icono,
-    this.color = AppColors.primary,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? context.palette.accent;
+
     return Row(
       children: [
         Container(
@@ -147,10 +149,10 @@ class SeccionTitulo extends StatelessWidget {
         Expanded(
           child: Text(
             titulo,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: AppColors.text,
+              color: context.palette.text,
             ),
           ),
         ),
@@ -213,7 +215,11 @@ class EstadoVacio extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icono, size: compacto ? 34 : 56, color: AppColors.border),
+              Icon(
+                icono,
+                size: compacto ? 34 : 56,
+                color: context.palette.muted,
+              ),
               SizedBox(height: compacto ? 10 : 16),
               Text(
                 titulo,
@@ -221,14 +227,14 @@ class EstadoVacio extends StatelessWidget {
                 style: TextStyle(
                   fontSize: compacto ? 14 : 17,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.text,
+                  color: context.palette.text,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 descripcion,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                style: TextStyle(color: context.palette.muted, fontSize: 13),
               ),
               if (onAccion != null) ...[
                 const SizedBox(height: 18),
@@ -262,11 +268,11 @@ class EsqueletoLista extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const CircularProgressIndicator(color: AppColors.primary),
+              CircularProgressIndicator(color: context.palette.accent),
               const SizedBox(height: 16),
               Text(
                 mensaje,
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                style: TextStyle(color: context.palette.muted, fontSize: 13),
               ),
             ],
           ),

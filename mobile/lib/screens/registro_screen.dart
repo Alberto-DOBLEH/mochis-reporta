@@ -67,19 +67,22 @@ class _RegistroScreenState extends State<RegistroScreen> {
                       color: AppColors.success,
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       '¡Registro exitoso!',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.text,
+                        color: context.palette.text,
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       'Ya puedes iniciar sesión y enviar reportes desde la app.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.muted, fontSize: 14),
+                      style: TextStyle(
+                        color: context.palette.muted,
+                        fontSize: 14,
+                      ),
                     ),
                     const SizedBox(height: 28),
                     ElevatedButton(
@@ -95,18 +98,21 @@ class _RegistroScreenState extends State<RegistroScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
+                      Text(
                         'Tu voz mejora la ciudad',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.text,
+                          color: context.palette.text,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'Solo necesitas unos datos para comenzar.',
-                        style: TextStyle(color: AppColors.muted, fontSize: 13),
+                        style: TextStyle(
+                          color: context.palette.muted,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 24),
                       TextFormField(
@@ -182,8 +188,8 @@ class _RegistroScreenState extends State<RegistroScreen> {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Text(
                             auth.error!,
-                            style: const TextStyle(
-                              color: AppColors.danger,
+                            style: TextStyle(
+                              color: context.palette.dangerText,
                               fontSize: 12,
                             ),
                           ),

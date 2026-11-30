@@ -56,8 +56,17 @@ class _MapaReportesState extends State<MapaReportes> {
     }
   }
 
+  static const ColorFilter _filtroOscuro = ColorFilter.matrix(<double>[
+    -1, 0, 0, 0, 255,
+    0, -1, 0, 0, 255,
+    0, 0, -1, 0, 255,
+    0, 0, 0, 1, 0,
+  ]);
+
   @override
   Widget build(BuildContext context) {
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+
     return Stack(
       children: [
         FlutterMap(
@@ -89,6 +98,12 @@ class _MapaReportesState extends State<MapaReportes> {
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.monitoreo.servicios.app',
               maxZoom: AppConfig.zoomMaximo,
+              tileBuilder: (context, tileWidget, tile) => oscuro
+                  ? ColorFiltered(
+                      colorFilter: _filtroOscuro,
+                      child: tileWidget,
+                    )
+                  : tileWidget,
             ),
             if (widget.ubicacionActual != null)
               MarkerLayer(
@@ -120,23 +135,27 @@ class _MapaReportesState extends State<MapaReportes> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.94),
+              color: context.palette.surface.withValues(alpha: 0.94),
               borderRadius: BorderRadius.circular(12),
-              boxShadow: const [
-                BoxShadow(color: Color(0x1A0F172A), blurRadius: 12),
+              boxShadow: [
+                BoxShadow(color: context.palette.shadow, blurRadius: 12),
               ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: const [
-                Icon(Icons.location_city, size: 15, color: AppColors.primary),
-                SizedBox(width: 6),
+              children: [
+                Icon(
+                  Icons.location_city,
+                  size: 15,
+                  color: context.palette.accent,
+                ),
+                const SizedBox(width: 6),
                 Text(
                   'Los Mochis, Sinaloa',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.text,
+                    color: context.palette.text,
                   ),
                 ),
               ],
@@ -149,7 +168,7 @@ class _MapaReportesState extends State<MapaReportes> {
 
   Marker _construirMarcador(Reporte reporte) {
     final seleccionado = widget.seleccionado?.idReporte == reporte.idReporte;
-    final color = _colorEstado(reporte.estado);
+    final color = _colorEstado(reporte.estado, context.palette.muted);
 
     return Marker(
       point: LatLng(reporte.latitud, reporte.longitud),
@@ -183,7 +202,7 @@ class _MapaReportesState extends State<MapaReportes> {
     );
   }
 
-  static Color _colorEstado(String estado) {
+  static Color _colorEstado(String estado, Color porDefecto) {
     switch (estado) {
       case 'PENDIENTE':
         return AppColors.amber;
@@ -194,7 +213,7 @@ class _MapaReportesState extends State<MapaReportes> {
       case 'RECHAZADO':
         return AppColors.danger;
       default:
-        return AppColors.muted;
+        return porDefecto;
     }
   }
 

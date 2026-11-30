@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/reporte.dart';
@@ -7,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/reporte_repository.dart';
 import '../theme/app_theme.dart';
+import '../utils/fechas.dart';
 import '../widgets/common.dart';
 import 'nuevo_reporte_screen.dart';
 import 'reporte_detalle_screen.dart';
@@ -39,6 +39,7 @@ class _MisReportesScreenState extends State<MisReportesScreen> {
   }
 
   Future<void> _cargar() async {
+    if (!mounted) return;
     final token = context.read<AuthProvider>().token;
     if (token == null) return;
 
@@ -49,17 +50,20 @@ class _MisReportesScreenState extends State<MisReportesScreen> {
 
     try {
       final reportes = await ReporteRepository.misReportes(token);
+      if (!mounted) return;
       setState(() => _reportes = reportes);
     } on ApiException catch (error) {
+      if (!mounted) return;
       if (error.statusCode == 401) {
-        if (mounted) Navigator.of(context).pushReplacementNamed('/login');
+        Navigator.of(context).pushReplacementNamed('/login');
         return;
       }
       setState(() => _error = error.message);
     } catch (error) {
+      if (!mounted) return;
       setState(() => _error = error.toString());
     } finally {
-      setState(() => _cargando = false);
+      if (mounted) setState(() => _cargando = false);
     }
   }
 
@@ -71,7 +75,7 @@ class _MisReportesScreenState extends State<MisReportesScreen> {
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: _cargar,
-      color: AppColors.primary,
+      color: context.palette.accent,
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -80,18 +84,21 @@ class _MisReportesScreenState extends State<MisReportesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Mis reportes',
                     style: TextStyle(
                       fontSize: 23,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.text,
+                      color: context.palette.text,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Solo puedes ver los reportes que tú enviaste.',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                    style: TextStyle(
+                      color: context.palette.muted,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   SizedBox(
@@ -110,14 +117,16 @@ class _MisReportesScreenState extends State<MisReportesScreen> {
                             selected: activo,
                             showCheckmark: false,
                             selectedColor: AppColors.primary,
-                            backgroundColor: Colors.white,
+                            backgroundColor: context.palette.surface,
                             side: BorderSide(
                               color: activo
                                   ? AppColors.primary
-                                  : AppColors.border,
+                                  : context.palette.border,
                             ),
                             labelStyle: TextStyle(
-                              color: activo ? Colors.white : AppColors.muted,
+                              color: activo
+                                  ? Colors.white
+                                  : context.palette.muted,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -176,7 +185,7 @@ class _TarjetaReporte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fecha = reporte.fechaRegistro != null
-        ? DateFormat('dd MMM yyyy', 'es_MX').format(reporte.fechaRegistro!)
+        ? formatearFecha(reporte.fechaRegistro!)
         : '—';
 
     return Card(
@@ -198,21 +207,21 @@ class _TarjetaReporte extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.09),
+                      color: context.palette.accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.lightbulb_outline,
                       size: 19,
-                      color: AppColors.primary,
+                      color: context.palette.accent,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       reporte.categoriaNombre,
-                      style: const TextStyle(
-                        color: AppColors.primary,
+                      style: TextStyle(
+                        color: context.palette.accent,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -224,40 +233,40 @@ class _TarjetaReporte extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 reporte.titulo,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.text,
+                  color: context.palette.text,
                 ),
               ),
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.fingerprint,
                     size: 14,
-                    color: AppColors.muted,
+                    color: context.palette.muted,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     reporte.folio,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.muted,
+                      color: context.palette.muted,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Icon(
+                  Icon(
                     Icons.calendar_today_outlined,
                     size: 13,
-                    color: AppColors.muted,
+                    color: context.palette.muted,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     fecha,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.muted,
+                      color: context.palette.muted,
                     ),
                   ),
                 ],
@@ -266,32 +275,32 @@ class _TarjetaReporte extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.photo_camera_outlined,
                       size: 14,
-                      color: AppColors.muted,
+                      color: context.palette.muted,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       '${reporte.fotos.length} evidencia(s)',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.muted,
+                        color: context.palette.muted,
                       ),
                     ),
                     const Spacer(),
-                    const Text(
+                    Text(
                       'Ver seguimiento',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.primary,
+                        color: context.palette.accent,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
                       size: 16,
-                      color: AppColors.primary,
+                      color: context.palette.accent,
                     ),
                   ],
                 ),

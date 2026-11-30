@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../config/app_config.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/boton_tema.dart';
 import 'registro_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -100,18 +101,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-              const Text(
+              Text(
                 'Bienvenido de nuevo',
                 style: TextStyle(
                   fontSize: 23,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.text,
+                  color: context.palette.text,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Ingresa con tu cuenta ciudadana',
-                style: TextStyle(color: AppColors.muted, fontSize: 13),
+                style: TextStyle(color: context.palette.muted, fontSize: 13),
               ),
               const SizedBox(height: 24),
               Form(
@@ -167,9 +168,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade50,
+                            color: context.palette.dangerSoft,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.red.shade200),
+                            border: Border.all(
+                              color: AppColors.danger.withValues(alpha: 0.35),
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -216,8 +219,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   Flexible(
                     child: Text(
                       '¿Aún no tienes cuenta?',
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: context.palette.muted,
                         fontSize: 13,
                       ),
                     ),
@@ -234,11 +237,11 @@ class _LoginScreenState extends State<LoginScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: context.palette.border),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -246,22 +249,24 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.muted,
+                        color: context.palette.muted,
                         letterSpacing: 1,
                       ),
                     ),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(
                       'ciudadano1@servicios.test / Ciudadano123!',
                       style: TextStyle(
                         fontSize: 12,
                         fontFamily: 'monospace',
-                        color: AppColors.text,
+                        color: context.palette.text,
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 14),
+              const Center(child: BotonTema()),
             ],
           ),
         ),

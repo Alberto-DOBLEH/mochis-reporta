@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/reporte_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/boton_tema.dart';
 import '../widgets/common.dart';
 import '../widgets/mapa_reportes.dart';
 import 'mis_reportes_screen.dart';
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Monitoreo de Servicios'),
         actions: [
+          const BotonTema(compacto: true),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Cerrar sesión',
@@ -116,6 +118,7 @@ class _MapaPublicoState extends State<MapaPublico> {
   }
 
   Future<void> _cargar() async {
+    if (!mounted) return;
     setState(() {
       _cargando = true;
       _error = null;
@@ -139,14 +142,16 @@ class _MapaPublicoState extends State<MapaPublico> {
         }),
       ]);
 
+      if (!mounted) return;
       setState(() {
         _categorias = resultados[0] as List<Categoria>;
         _reportes = resultados[1] as List<Reporte>;
       });
     } catch (error) {
+      if (!mounted) return;
       setState(() => _error = error.toString());
     } finally {
-      setState(() => _cargando = false);
+      if (mounted) setState(() => _cargando = false);
     }
   }
 
@@ -193,15 +198,19 @@ class _MapaPublicoState extends State<MapaPublico> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.place, size: 16, color: AppColors.primary),
+                    Icon(
+                      Icons.place,
+                      size: 16,
+                      color: context.palette.accent,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       _reportes.isEmpty
                           ? 'Aún no hay reportes publicados en el mapa.'
                           : '${_reportes.length} reporte(s) en el mapa',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.muted,
+                        color: context.palette.muted,
                       ),
                     ),
                     const Spacer(),
@@ -252,12 +261,12 @@ class _MapaPublicoState extends State<MapaPublico> {
             showCheckmark: false,
             label: Text(todas ? 'Todos' : categoria!.nombre),
             selectedColor: AppColors.primary,
-            backgroundColor: Colors.white,
+            backgroundColor: context.palette.surface,
             side: BorderSide(
-              color: activo ? AppColors.primary : AppColors.border,
+              color: activo ? AppColors.primary : context.palette.border,
             ),
             labelStyle: TextStyle(
-              color: activo ? Colors.white : AppColors.muted,
+              color: activo ? Colors.white : context.palette.muted,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -288,9 +297,9 @@ class _HojaReporte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: context.palette.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
       child: Column(
@@ -302,7 +311,7 @@ class _HojaReporte extends StatelessWidget {
               width: 42,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: context.palette.border,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -314,9 +323,9 @@ class _HojaReporte extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 reporte.folio,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.muted,
+                  color: context.palette.muted,
                   fontFamily: 'monospace',
                 ),
               ),
@@ -325,23 +334,23 @@ class _HojaReporte extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             reporte.titulo,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w800,
-              color: AppColors.text,
+              color: context.palette.text,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             reporte.categoriaNombre,
-            style: const TextStyle(color: AppColors.primary, fontSize: 13),
+            style: TextStyle(color: context.palette.accent, fontSize: 13),
           ),
           if (reporte.descripcion != null) ...[
             const SizedBox(height: 12),
             Text(
               reporte.descripcion!,
               maxLines: 3,
-              style: const TextStyle(color: AppColors.muted, fontSize: 13),
+              style: TextStyle(color: context.palette.muted, fontSize: 13),
             ),
           ],
           const SizedBox(height: 16),

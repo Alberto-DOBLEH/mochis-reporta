@@ -8,6 +8,19 @@
       content="Panel administrativo de Monitoreo de Servicios Públicos de Los Mochis, Sinaloa."
     />
     <meta name="theme-color" content="#0f766e" />
+    <script>
+      (() => {
+        try {
+          const tema =
+            localStorage.getItem("msp_tema") === "oscuro" ? "oscuro" : "claro";
+          document.documentElement.dataset.tema = tema;
+          document.documentElement.style.colorScheme =
+            tema === "oscuro" ? "dark" : "light";
+        } catch {
+          // Almacenamiento no disponible: se usa el tema claro.
+        }
+      })();
+    </script>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Ctext x='32' y='42' font-size='28' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3ESP%3C/text%3E%3C/svg%3E"

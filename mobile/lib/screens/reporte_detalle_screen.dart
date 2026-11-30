@@ -1,12 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/reporte.dart';
 import '../providers/auth_provider.dart';
 import '../services/reporte_repository.dart';
 import '../theme/app_theme.dart';
+import '../utils/fechas.dart';
 import '../widgets/common.dart';
 import '../widgets/mapa_reportes.dart';
 
@@ -32,6 +32,7 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
   }
 
   Future<void> _cargar() async {
+    if (!mounted) return;
     final token = context.read<AuthProvider>().token;
     if (token == null) return;
 
@@ -42,14 +43,16 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
 
     try {
       final datos = await ReporteRepository.detalle(widget.idReporte, token);
+      if (!mounted) return;
       setState(() {
         _reporte = datos['reporte'] as Reporte;
         _historial = datos['historial'] as List<HistorialEvento>;
       });
     } catch (error) {
+      if (!mounted) return;
       setState(() => _error = error.toString());
     } finally {
-      setState(() => _cargando = false);
+      if (mounted) setState(() => _cargando = false);
     }
   }
 
@@ -76,7 +79,7 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
           ? const AvisoError(mensaje: 'No se encontró el reporte')
           : RefreshIndicator(
               onRefresh: _cargar,
-              color: AppColors.primary,
+              color: context.palette.accent,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
                 children: [
@@ -86,10 +89,10 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                       const SizedBox(width: 8),
                       Text(
                         reporte.folio,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 12,
-                          color: AppColors.muted,
+                          color: context.palette.muted,
                         ),
                       ),
                     ],
@@ -97,39 +100,39 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                   const SizedBox(height: 10),
                   Text(
                     reporte.titulo,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.text,
+                      color: context.palette.text,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.category_outlined,
                         size: 15,
-                        color: AppColors.muted,
+                        color: context.palette.muted,
                       ),
                       const SizedBox(width: 5),
                       Text(
                         reporte.categoriaNombre,
-                        style: const TextStyle(
-                          color: AppColors.muted,
+                        style: TextStyle(
+                          color: context.palette.muted,
                           fontSize: 13,
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Icon(
+                      Icon(
                         Icons.flag_outlined,
                         size: 15,
-                        color: AppColors.muted,
+                        color: context.palette.muted,
                       ),
                       const SizedBox(width: 5),
                       Text(
                         'Prioridad ${reporte.prioridadLabel.toLowerCase()}',
-                        style: const TextStyle(
-                          color: AppColors.muted,
+                        style: TextStyle(
+                          color: context.palette.muted,
                           fontSize: 13,
                         ),
                       ),
@@ -144,9 +147,9 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                     const SizedBox(height: 10),
                     Text(
                       reporte.descripcion!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.text,
+                        color: context.palette.text,
                         height: 1.5,
                       ),
                     ),
@@ -171,19 +174,19 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                   Text(
                     reporte.direccionReferencia ??
                         'Sin referencia de dirección',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.muted,
+                      color: context.palette.muted,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     '${reporte.latitud.toStringAsFixed(6)}, '
                     '${reporte.longitud.toStringAsFixed(6)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontFamily: 'monospace',
-                      color: AppColors.primary,
+                      color: context.palette.accent,
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -191,18 +194,20 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppColors.danger.withValues(alpha: 0.08),
+                        color: context.palette.dangerSoft,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: AppColors.danger.withValues(alpha: 0.35),
+                          color: context.palette.dangerText.withValues(
+                            alpha: 0.35,
+                          ),
                         ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.report_gmailerrorred_outlined,
-                            color: AppColors.danger,
+                            color: context.palette.dangerText,
                             size: 20,
                           ),
                           const SizedBox(width: 10),
@@ -210,19 +215,19 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Motivo del rechazo',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.danger,
+                                    color: context.palette.dangerText,
                                     fontSize: 13,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   reporte.motivoRechazo!,
-                                  style: const TextStyle(
-                                    color: AppColors.danger,
+                                  style: TextStyle(
+                                    color: context.palette.dangerText,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -256,16 +261,16 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                               height: 110,
                               fit: BoxFit.cover,
                               placeholder: (_, _) => Container(
-                                color: AppColors.border,
-                                child: const Center(
+                                color: context.palette.surfaceAlt,
+                                child: Center(
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: AppColors.primary,
+                                    color: context.palette.accent,
                                   ),
                                 ),
                               ),
                               errorWidget: (_, _, _) => Container(
-                                color: AppColors.border,
+                                color: context.palette.surfaceAlt,
                                 child: const Icon(Icons.broken_image),
                               ),
                             ),
@@ -295,9 +300,9 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                   const SizedBox(height: 20),
                   Text(
                     _textoRegistro(reporte),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.muted,
+                      color: context.palette.muted,
                     ),
                   ),
                 ],
@@ -309,12 +314,15 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
   String _textoRegistro(Reporte reporte) {
     final fecha = reporte.fechaRegistro;
     if (fecha == null) return 'Registrado el —';
-    return 'Registrado el ${DateFormat('dd MMM yyyy • HH:mm', 'es_MX').format(fecha)}';
+    return 'Registrado el ${formatearFecha(fecha, patron: 'dd MMM yyyy • HH:mm')}';
   }
 
   Widget _paso(HistorialEvento evento) {
     final fecha = evento.fechaCambio != null
-        ? DateFormat('dd MMM yyyy • HH:mm', 'es_MX').format(evento.fechaCambio!)
+        ? formatearFecha(
+            evento.fechaCambio!,
+            patron: 'dd MMM yyyy • HH:mm',
+          )
         : '';
 
     return IntrinsicHeight(
@@ -328,12 +336,14 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                 Container(
                   width: 14,
                   height: 14,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
+                  decoration: BoxDecoration(
+                    color: context.palette.accent,
                     shape: BoxShape.circle,
                   ),
                 ),
-                Expanded(child: Container(width: 2, color: AppColors.border)),
+                Expanded(
+                  child: Container(width: 2, color: context.palette.border),
+                ),
               ],
             ),
           ),
@@ -345,27 +355,27 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
                 children: [
                   Text(
                     evento.estadoLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.text,
+                      color: context.palette.text,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     fecha,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.muted,
+                      color: context.palette.muted,
                     ),
                   ),
                   if (evento.comentario != null) ...[
                     const SizedBox(height: 6),
                     Text(
                       evento.comentario!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.muted,
+                        color: context.palette.muted,
                         height: 1.4,
                       ),
                     ),
