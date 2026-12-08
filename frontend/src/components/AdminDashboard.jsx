@@ -164,7 +164,7 @@ export default function AdminDashboard() {
                 <span className="stat-hint">Cuentas con rol CIUDADANO</span>
               </article>
               <article className="stat-card">
-                <span className="stat-label">Reportes de prueba</span>
+                <span className="stat-label">Reportes totales</span>
                 <strong className="stat-value">{totalReportes}</strong>
                 <span className="stat-hint">Reportes registrados en el sistema</span>
               </article>
@@ -179,7 +179,7 @@ export default function AdminDashboard() {
               <div className="panel-head">
                 <div>
                   <h2>Reportes por estado</h2>
-                  <p>Distribución de los datos de prueba cargados.</p>
+                  <p>Distribución de los reportes según su estado actual.</p>
                 </div>
               </div>
               <div className="status-grid">
@@ -241,44 +241,12 @@ export default function AdminDashboard() {
                 </table>
               </div>
             </section>
-
-            <section className="panel phase-panel">
-              <div className="panel-head">
-                <div>
-                  <h2>Alcance de esta fase</h2>
-                  <p>Lo que ya está listo y lo que sigue en el proyecto.</p>
-                </div>
-              </div>
-              <div className="phase-grid">
-                <div>
-                  <h3>Listo en Fases 1 a 4</h3>
-                  <ul>
-                    <li>Usuarios, roles JWT y control de cuentas.</li>
-                    <li>Catálogo de 9 servicios públicos.</li>
-                    <li>Reportes geolocalizados en Los Mochis.</li>
-                    <li>Evidencias e historial de estados.</li>
-                    <li>App Flutter ciudadana con GPS, fotos y seguimiento.</li>
-                    <li>Mapa público, filtros de fecha y exportación CSV.</li>
-                  </ul>
-                </div>
-                <div>
-                  <h3>Novedades de la Fase 5</h3>
-                  <ul>
-                    <li>Paleta y componentes compartidos entre web y app.</li>
-                    <li>Avisos, skeletons y estados vacíos accesibles.</li>
-                    <li>Modo claro/oscuro y foco visible en la web.</li>
-                    <li>Confirmación antes de rechazar o archivar.</li>
-                    <li>Pruebas responsive en móvil, tablet y escritorio.</li>
-                  </ul>
-                </div>
-              </div>
-            </section>
           </>
           ))}
       </main>
 
       <footer className="dashboard-footer">
-        Monitoreo de Servicios Públicos · Los Mochis, Sinaloa · Fase 5
+        Monitoreo de Servicios Públicos · Los Mochis, Sinaloa
       </footer>
     </div>
   );

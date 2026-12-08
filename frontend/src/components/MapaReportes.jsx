@@ -6,12 +6,12 @@ import "leaflet/dist/leaflet.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
 
-const SIMBOLOS_ESTADO = {
-  PENDIENTE: "!",
-  EN_PROCESO: "~",
-  COMPLETADO: "✓",
-  RECHAZADO: "×",
-  ARCHIVADO: "–",
+const ESTADOS_MAPA = {
+  PENDIENTE: { simbolo: "!", etiqueta: "Pendiente" },
+  EN_PROCESO: { simbolo: "~", etiqueta: "En proceso" },
+  COMPLETADO: { simbolo: "✓", etiqueta: "Completado" },
+  RECHAZADO: { simbolo: "×", etiqueta: "Rechazado" },
+  ARCHIVADO: { simbolo: "–", etiqueta: "Archivado" },
 };
 
 const colorSimbolo = (color) => {
@@ -29,7 +29,7 @@ const crearIcono = (color, estado, seleccionado) =>
   L.divIcon({
     className: "marker-leaflet",
     html: `<div class="marker-punto${seleccionado ? " marker-seleccionado" : ""}" style="--marker-color:${color || "#0f766e"}; --marker-texto:${colorSimbolo(color)}">
-             <span>${SIMBOLOS_ESTADO[estado] || "•"}</span>
+             <span>${ESTADOS_MAPA[estado]?.simbolo || "•"}</span>
            </div>`,
     iconSize: [32, 32],
     iconAnchor: [16, 30],
@@ -47,6 +47,17 @@ const crearIconoCluster = (cluster) =>
 /** Mantiene el mapa dentro de Los Mochis y enfoca el reporte seleccionado. */
 function AjustarVista({ geo, seleccionado }) {
   const mapa = useMap();
+
+  // Leaflet no detecta cambios de tamaño del contenedor (layout responsive,
+  // panel sticky); sin esto quedan zonas grises sin teselas.
+  useEffect(() => {
+    const contenedor = mapa.getContainer();
+    if (typeof ResizeObserver === "undefined") return undefined;
+
+    const observador = new ResizeObserver(() => mapa.invalidateSize());
+    observador.observe(contenedor);
+    return () => observador.disconnect();
+  }, [mapa]);
 
   useEffect(() => {
     if (!geo?.centro || !geo?.limites) return;
@@ -102,7 +113,8 @@ export default function MapaReportes({
           <strong>{reporte.folio}</strong>
           <span>{reporte.titulo}</span>
           <small>
-            {reporte.categoria?.nombre} · {reporte.estado.replaceAll("_", " ")}
+            {reporte.categoria?.nombre} ·{" "}
+            {ESTADOS_MAPA[reporte.estado]?.etiqueta || reporte.estado}
           </small>
         </div>
       </Popup>
@@ -152,11 +164,14 @@ export default function MapaReportes({
       </MapContainer>
 
       <div className="mapa-leyenda">
-        <span className="mapa-leyenda-titulo">Estados</span>
-        <span><i className="leyenda-punto leyenda-pendiente" />Pendiente</span>
-        <span><i className="leyenda-punto leyenda-proceso" />En proceso</span>
-        <span><i className="leyenda-punto leyenda-completado" />Completado</span>
-        <span><i className="leyenda-punto leyenda-rechazado" />Rechazado</span>
+        <span className="mapa-leyenda-titulo">Estado</span>
+        {Object.entries(ESTADOS_MAPA).map(([clave, { simbolo, etiqueta }]) => (
+          <span key={clave}>
+            <i className="leyenda-simbolo" aria-hidden="true">{simbolo}</i>
+            {etiqueta}
+          </span>
+        ))}
+        <span className="mapa-leyenda-nota">Color del pin = servicio</span>
       </div>
     </div>
   );

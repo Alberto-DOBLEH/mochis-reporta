@@ -57,6 +57,7 @@ export default function PanelReportes({ onDatosActualizados }) {
     fecha_desde: "",
     fecha_hasta: "",
   });
+  const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [exportando, setExportando] = useState(false);
   const [agrupar, setAgrupar] = useState(true);
@@ -102,6 +103,18 @@ export default function PanelReportes({ onDatosActualizados }) {
     cargarCatalogos();
   }, [cargarCatalogos]);
 
+  // Espera a que el usuario deje de escribir antes de consultar la API.
+  useEffect(() => {
+    const temporizador = window.setTimeout(() => {
+      setFiltros((anteriores) =>
+        anteriores.buscar === busqueda.trim()
+          ? anteriores
+          : { ...anteriores, buscar: busqueda.trim() },
+      );
+    }, 350);
+    return () => window.clearTimeout(temporizador);
+  }, [busqueda]);
+
   useEffect(() => {
     cargarReportes();
   }, [cargarReportes]);
@@ -132,10 +145,22 @@ export default function PanelReportes({ onDatosActualizados }) {
     cargarDetalle(reporte.id_reporte);
   };
 
-  const cerrarDetalle = () => {
+  const cerrarDetalle = useCallback(() => {
     setIdSeleccionado(null);
     setDetalle(null);
-  };
+  }, []);
+
+  const drawerAbierto = Boolean(detalle || cargandoDetalle);
+
+  useEffect(() => {
+    if (!drawerAbierto) return undefined;
+
+    const alPresionarTecla = (evento) => {
+      if (evento.key === "Escape") cerrarDetalle();
+    };
+    window.addEventListener("keydown", alPresionarTecla);
+    return () => window.removeEventListener("keydown", alPresionarTecla);
+  }, [drawerAbierto, cerrarDetalle]);
 
   const trasActualizarEstado = async (datos) => {
     setDetalle({ reporte: datos.reporte, historial: datos.historial });
@@ -218,8 +243,8 @@ export default function PanelReportes({ onDatosActualizados }) {
           <span>Buscar</span>
           <input
             type="search"
-            value={filtros.buscar}
-            onChange={(e) => actualizarFiltro("buscar", e.target.value)}
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Folio o título"
           />
         </label>
@@ -354,7 +379,7 @@ export default function PanelReportes({ onDatosActualizados }) {
         </div>
       </div>
 
-      {(detalle || cargandoDetalle) && (
+      {drawerAbierto && (
         <>
           <div className="drawer-backdrop" onClick={cerrarDetalle} />
           {detalle ? (

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { APK_URL } from "../config";
 import {
   obtenerCategorias,
@@ -42,6 +42,15 @@ export default function MapaPublico() {
   });
   const [cargando, setCargando] = useState(true);
   const [seleccionado, setSeleccionado] = useState(null);
+  const mapaRef = useRef(null);
+
+  // En pantallas angostas el mapa queda debajo de la lista: lo traemos a la vista.
+  const seleccionarDesdeLista = (reporte) => {
+    setSeleccionado(reporte);
+    if (window.matchMedia?.("(max-width: 980px)").matches) {
+      mapaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   useEffect(() => {
     let activo = true;
@@ -237,7 +246,7 @@ export default function MapaPublico() {
                         ? "publico-item publico-item-activo"
                         : "publico-item"
                     }
-                    onClick={() => setSeleccionado(reporte)}
+                    onClick={() => seleccionarDesdeLista(reporte)}
                   >
                     <span className="publico-item-top">
                       <i
@@ -263,7 +272,7 @@ export default function MapaPublico() {
           </div>
         </aside>
 
-        <section className="publico-mapa-wrap">
+        <section className="publico-mapa-wrap" ref={mapaRef}>
           <MapaReportes
             geo={geo}
             reportes={filtrados}
@@ -295,7 +304,7 @@ export default function MapaPublico() {
       </section>
 
       <footer className="publico-footer">
-        Monitoreo de Servicios Públicos · Los Mochis, Sinaloa · Datos de prueba
+        Monitoreo de Servicios Públicos · Los Mochis, Sinaloa
       </footer>
     </main>
   );

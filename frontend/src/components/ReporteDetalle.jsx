@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { cambiarEstadoReporte } from "../services/reportes";
 import { useToast } from "./Toast";
 
@@ -43,6 +43,12 @@ export default function ReporteDetalle({
   const { notificar } = useToast();
   const [confirmacion, setConfirmacion] = useState(false);
   const [cargando, setCargando] = useState(false);
+  const botonCerrar = useRef(null);
+
+  // Lleva el foco al panel al abrirlo, para teclado y lectores de pantalla.
+  useEffect(() => {
+    botonCerrar.current?.focus();
+  }, [reporte?.id_reporte]);
 
   const opciones = useMemo(
     () => TRANSICIONES[reporte?.estado] || [],
@@ -78,7 +84,6 @@ export default function ReporteDetalle({
       setEstado("");
       setComentario("");
       onEstadoActualizado(datos);
-      notificar("Estado actualizado correctamente.", "exito");
     } catch (err) {
       notificar(err.message || "No se pudo actualizar el estado", "error");
     } finally {
@@ -94,6 +99,7 @@ export default function ReporteDetalle({
           <h2>{reporte.titulo}</h2>
         </div>
         <button
+          ref={botonCerrar}
           type="button"
           className="icono-cerrar"
           onClick={onCerrar}
@@ -245,7 +251,7 @@ export default function ReporteDetalle({
                     Cancelar
                   </button>
                   <button type="submit" className="btn btn-danger" disabled={cargando}>
-                    Confirmar
+                    {cargando ? "Guardando..." : "Confirmar"}
                   </button>
                 </div>
               </div>

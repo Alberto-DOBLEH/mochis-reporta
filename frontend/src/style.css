@@ -82,6 +82,7 @@ button {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: none;
+  margin-bottom: 18px;
 }
 
 .spinner {
@@ -370,7 +371,7 @@ input:-webkit-autofill:focus {
 .btn-ghost {
   background: transparent;
   border-color: var(--border);
-  color: var(--muted);
+  color: var(--text);
 }
 
 .btn-ghost:hover {
@@ -426,8 +427,8 @@ input:-webkit-autofill:focus {
 }
 
 .demo-row {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px;
   font-size: 12px;
   padding: 5px 0;
@@ -437,8 +438,7 @@ input:-webkit-autofill:focus {
 .demo-row code {
   color: #0f766e;
   font-size: 11.5px;
-  text-align: right;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .demo-note {
@@ -514,7 +514,7 @@ input:-webkit-autofill:focus {
   background: var(--surface);
 }
 
-.user-chip .user-avatar {
+.user-avatar {
   display: grid;
   place-items: center;
   width: 32px;
@@ -527,7 +527,7 @@ input:-webkit-autofill:focus {
   flex: 0 0 auto;
 }
 
-.user-chip .user-avatar-small {
+.user-avatar-small {
   width: 28px;
   height: 28px;
   font-size: 12px;
@@ -783,32 +783,6 @@ tbody tr:hover {
   color: #b91c1c;
 }
 
-.phase-panel {
-  background:
-    radial-gradient(circle at 100% 0%, rgba(15, 118, 110, 0.05), transparent 35%),
-    var(--surface);
-}
-
-.phase-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  padding: 20px 22px 24px;
-}
-
-.phase-grid h3 {
-  margin: 0 0 10px;
-  font-size: 14px;
-}
-
-.phase-grid ul {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.75;
-}
-
 .dashboard-footer {
   padding: 20px;
   text-align: center;
@@ -1047,10 +1021,19 @@ tbody tr:hover {
 
 /* ── Mapa ───────────────────────────────────────────────────────────────── */
 .reportes-mapa {
-  position: relative;
-  min-height: 560px;
+  position: sticky;
+  top: 88px;
+  align-self: start;
+  height: min(680px, calc(100vh - 108px));
+  min-height: 460px;
   min-width: 0;
   background: var(--surface-alt);
+}
+
+.reportes-mapa .mapa-contenedor,
+.reportes-mapa .mapa-vacio,
+.reportes-mapa .mapa-leaflet {
+  min-height: 0;
 }
 
 .mapa-contenedor,
@@ -1152,8 +1135,8 @@ tbody tr:hover {
 
 .mapa-leyenda {
   position: absolute;
-  left: 14px;
-  bottom: 18px;
+  top: 14px;
+  right: 14px;
   z-index: 500;
   display: grid;
   gap: 5px;
@@ -1180,16 +1163,26 @@ tbody tr:hover {
   margin-bottom: 2px;
 }
 
-.leyenda-punto {
-  width: 8px;
-  height: 8px;
+.leyenda-simbolo {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
+  background: #475569;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.leyenda-pendiente { background: #f59e0b; }
-.leyenda-proceso { background: #2563eb; }
-.leyenda-completado { background: #16a34a; }
-.leyenda-rechazado { background: #dc2626; }
+.mapa-leyenda-nota {
+  margin-top: 3px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
 
 /* ── Detalle del reporte ────────────────────────────────────────────────── */
 .drawer-backdrop {
@@ -1462,6 +1455,12 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
 
+  .reportes-mapa {
+    position: relative;
+    top: auto;
+    height: 460px;
+  }
+
   .reportes-lista {
     border-right: 0;
     border-bottom: 1px solid var(--border);
@@ -1486,10 +1485,6 @@ tbody tr:hover {
 
   .auth-form-card {
     padding: 28px 22px;
-  }
-
-  .phase-grid {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -1594,6 +1589,18 @@ tbody tr:hover {
   text-decoration: none;
   padding: 13px 20px;
   font-size: 15px;
+}
+
+.publico-cta .btn-primary {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0b3b38;
+  box-shadow: 0 10px 24px rgba(4, 47, 46, 0.3);
+}
+
+.publico-cta .btn-primary:hover {
+  background: #ecfdf5;
+  border-color: #ecfdf5;
 }
 
 .btn-hero-outline {
@@ -2237,7 +2244,6 @@ textarea {
   color: var(--text);
 }
 
-.phase-panel,
 .detalle-drawer,
 .publico-item {
   animation: msp-aparecer 240ms ease both;
@@ -2481,4 +2487,18 @@ textarea {
 :root[data-tema="oscuro"]::-webkit-scrollbar-thumb:hover,
 :root[data-tema="oscuro"] ::-webkit-scrollbar-thumb:hover {
   background: #475569;
+}
+
+/* Encabezados verdes más sobrios en modo oscuro. */
+:root[data-tema="oscuro"] .publico-hero,
+:root[data-tema="oscuro"] .auth-brand {
+  background:
+    radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.1), transparent 32%),
+    radial-gradient(circle at 8% 92%, rgba(20, 184, 166, 0.14), transparent 40%),
+    linear-gradient(140deg, #071a1c 0%, #0b3b38 60%, #0a2a2c 100%);
+}
+
+:root[data-tema="oscuro"] .leyenda-simbolo {
+  background: #94a3b8;
+  color: #0b1220;
 }

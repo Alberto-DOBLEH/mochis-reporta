@@ -51,8 +51,8 @@ export default function LoginAdmin() {
         </div>
 
         <div className="brand-footer">
-          <span>Fase 5</span>
-          <span>Interfaz consistente y accesible</span>
+          <span>Web + App</span>
+          <span>Panel administrativo y app ciudadana para Android</span>
         </div>
       </section>
 
@@ -127,7 +127,7 @@ export default function LoginAdmin() {
         <div className="login-footer-ux">
           <BotonTema />
           <p className="legal-note">
-            Monitoreo de Servicios Públicos · Los Mochis, Sinaloa · Fase 5
+            Monitoreo de Servicios Públicos · Los Mochis, Sinaloa
           </p>
         </div>
       </section>
