@@ -2,7 +2,7 @@ services:
   db:
     image: docker.io/library/mariadb:11
     container_name: monitor_servicios_db
-    restart: unless-stopped
+    restart: "no"
     environment:
       MARIADB_ROOT_PASSWORD: root
       MARIADB_DATABASE: monitor_servicios_publicos
