@@ -61,7 +61,7 @@ export function AuthProvider({ children }) {
 
     if (datos?.usuario?.rol !== "ADMIN") {
       throw new Error(
-        "Esta plataforma web es solo para administradores. Usa la app móvil para reportar como ciudadano.",
+        "Esta plataforma web es solo para administradores. Los ciudadanos reportan desde la app móvil, sin cuenta.",
       );
     }
 

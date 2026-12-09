@@ -27,7 +27,9 @@ Volver al [README raíz](../README.md).
   con clustering, detalle con fotos e historial, cambio de estado y exportación CSV.
 - **Mapa público** (sin sesión): métricas, lista de reportes, filtros y CTA de descarga
   del APK. Accesible desde el enlace del login con `#/mapa-publico`.
-- Los ciudadanos **no** inician sesión aquí; usan la [app Flutter](../mobile/README.md).
+- Los ciudadanos **no tienen cuenta**: reportan desde la [app Flutter](../mobile/README.md).
+- Las credenciales de prueba solo se muestran y precargan en modo desarrollo
+  (`import.meta.env.DEV`); el build de producción no las incluye.
 
 ## Stack
 

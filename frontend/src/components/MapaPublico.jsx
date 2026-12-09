@@ -148,7 +148,7 @@ export default function MapaPublico() {
             <div className="publico-hint">
               <span>Android 8.0 o superior</span>
               <span>·</span>
-              <span>Gratis, sin registro para consultar</span>
+              <span>Gratis, sin registro: instala y reporta</span>
             </div>
           </div>
 

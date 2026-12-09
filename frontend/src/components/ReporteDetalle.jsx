@@ -146,7 +146,7 @@ export default function ReporteDetalle({
 
         <div className="detalle-bloque">
           <h3>Reportado por</h3>
-          <p>{reporte.usuario?.nombre || "Ciudadano"}</p>
+          <p>{reporte.origen || "Ciudadano (app)"}</p>
           <small>
             {formatearFecha(reporte.fecha_registro, true)} ·{" "}
             {formatearFecha(reporte.fecha_cierre, true) !== "—"

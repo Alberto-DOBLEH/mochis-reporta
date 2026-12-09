@@ -3,10 +3,14 @@ import { useAuth } from "../context/AuthContext";
 import BotonTema from "./BotonTema";
 import { useToast } from "./Toast";
 
+// Solo en desarrollo se precargan las credenciales de prueba.
+const CORREO_INICIAL = import.meta.env.DEV ? "admin@servicios.test" : "";
+const PASSWORD_INICIAL = import.meta.env.DEV ? "Admin123!" : "";
+
 export default function LoginAdmin() {
   const { login } = useAuth();
-  const [correo, setCorreo] = useState("admin@servicios.test");
-  const [password, setPassword] = useState("Admin123!");
+  const [correo, setCorreo] = useState(CORREO_INICIAL);
+  const [password, setPassword] = useState(PASSWORD_INICIAL);
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const { notificar } = useToast();
   const [cargando, setCargando] = useState(false);
@@ -71,7 +75,7 @@ export default function LoginAdmin() {
                 type="email"
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
-                placeholder="admin@servicios.test"
+                placeholder="correo@municipio.gob.mx"
                 autoComplete="username"
                 required
               />
@@ -104,20 +108,18 @@ export default function LoginAdmin() {
             </button>
           </form>
 
-          <div className="demo-box">
-            <div className="demo-box-title">Credenciales de prueba</div>
-            <div className="demo-row">
-              <span>Administrador</span>
-              <code>admin@servicios.test / Admin123!</code>
+          {import.meta.env.DEV && (
+            <div className="demo-box">
+              <div className="demo-box-title">Credenciales de prueba (solo desarrollo)</div>
+              <div className="demo-row">
+                <span>Administrador</span>
+                <code>admin@servicios.test / Admin123!</code>
+              </div>
+              <p className="demo-note">
+                Los ciudadanos no necesitan cuenta: reportan desde la app móvil.
+              </p>
             </div>
-            <div className="demo-row">
-              <span>Ciudadano</span>
-              <code>ciudadano1@servicios.test / Ciudadano123!</code>
-            </div>
-            <p className="demo-note">
-              La cuenta de ciudadano se usa en la app móvil de Android, no en esta web.
-            </p>
-          </div>
+          )}
 
           <a className="login-public-link" href="#/mapa-publico">
             Ver mapa público de reportes →

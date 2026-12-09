@@ -71,7 +71,7 @@ export default function AdminDashboard() {
     [conteoEstados],
   );
 
-  const totalCiudadanos = Number(resumen?.usuarios?.ciudadanos || 0);
+  const reportesSemana = Number(resumen?.reportes_semana || 0);
   const totalUsuarios = Number(resumen?.usuarios?.total || 0);
   const categorias = Number(resumen?.categorias_activas || 0);
 
@@ -154,14 +154,14 @@ export default function AdminDashboard() {
           <>
             <section className="stats-grid" aria-label="Indicadores generales">
               <article className="stat-card">
-                <span className="stat-label">Usuarios registrados</span>
+                <span className="stat-label">Administradores</span>
                 <strong className="stat-value">{totalUsuarios}</strong>
-                <span className="stat-hint">Administradores y ciudadanos</span>
+                <span className="stat-hint">Cuentas con acceso al panel</span>
               </article>
               <article className="stat-card">
-                <span className="stat-label">Ciudadanos</span>
-                <strong className="stat-value">{totalCiudadanos}</strong>
-                <span className="stat-hint">Cuentas con rol CIUDADANO</span>
+                <span className="stat-label">Reportes esta semana</span>
+                <strong className="stat-value">{reportesSemana}</strong>
+                <span className="stat-hint">Recibidos en los últimos 7 días</span>
               </article>
               <article className="stat-card">
                 <span className="stat-label">Reportes totales</span>
@@ -195,8 +195,8 @@ export default function AdminDashboard() {
             <section className="panel">
               <div className="panel-head">
                 <div>
-                  <h2>Usuarios del sistema</h2>
-                  <p>Control estricto de roles ADMIN y CIUDADANO.</p>
+                  <h2>Administradores</h2>
+                  <p>Cuentas con acceso al panel. Los ciudadanos reportan desde la app sin cuenta.</p>
                 </div>
                 <span className="panel-count">{usuarios.length} usuarios</span>
               </div>
