@@ -18,7 +18,6 @@ class ReporteRepository {
   }
 
   static Future<Map<String, dynamic>> crear({
-    required String token,
     required int categoriaId,
     required String titulo,
     required String descripcion,
@@ -27,28 +26,21 @@ class ReporteRepository {
     required double longitud,
     required List<String> fotos,
   }) async {
-    final datos = await ApiService.postMultipart(
-      '/api/reportes',
-      {
-        'id_categoria': categoriaId.toString(),
-        'titulo': titulo,
-        'descripcion': descripcion,
-        'direccion_referencia': direccion,
-        'latitud': latitud.toStringAsFixed(7),
-        'longitud': longitud.toStringAsFixed(7),
-      },
-      fotos,
-      token: token,
-    );
+    final datos = await ApiService.postMultipart('/api/reportes', {
+      'id_categoria': categoriaId.toString(),
+      'titulo': titulo,
+      'descripcion': descripcion,
+      'direccion_referencia': direccion,
+      'latitud': latitud.toStringAsFixed(7),
+      'longitud': longitud.toStringAsFixed(7),
+    }, fotos);
 
     return Map<String, dynamic>.from(datos as Map);
   }
 
-  static Future<List<Reporte>> misReportes(String token) async {
-    final datos = await ApiService.get(
-      '/api/reportes/mis-reportes',
-      token: token,
-    );
+  /// Reportes creados desde este teléfono.
+  static Future<List<Reporte>> misReportes() async {
+    final datos = await ApiService.get('/api/reportes/mis-reportes');
     final lista = datos['reportes'] is List
         ? datos['reportes'] as List
         : <dynamic>[];
@@ -59,8 +51,18 @@ class ReporteRepository {
         .toList();
   }
 
-  static Future<Map<String, dynamic>> detalle(int id, String token) async {
-    final datos = await ApiService.get('/api/reportes/$id', token: token);
+  /// Detalle de un reporte propio.
+  static Future<Map<String, dynamic>> detalle(int id) async =>
+      _detalle(await ApiService.get('/api/reportes/$id'));
+
+  /// Consulta pública por folio (no requiere que el reporte sea propio).
+  static Future<Map<String, dynamic>> porFolio(String folio) async => _detalle(
+    await ApiService.get(
+      '/api/reportes/folio/${Uri.encodeComponent(folio.trim().toUpperCase())}',
+    ),
+  );
+
+  static Map<String, dynamic> _detalle(dynamic datos) {
     final mapa = Map<String, dynamic>.from(datos as Map);
 
     final historial = <HistorialEvento>[];

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
+import 'dispositivo_service.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -15,65 +16,30 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Cliente HTTP de la app. Todas las peticiones llevan el encabezado
+/// `X-Dispositivo`; las rutas públicas simplemente lo ignoran.
 class ApiService {
   ApiService._();
 
   static final http.Client _cliente = http.Client();
 
-  static Map<String, String> _headers(String? token) => {
+  static Future<Map<String, String>> _headers() async => {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
-    if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    'X-Dispositivo': await DispositivoService.obtenerId(),
   };
 
-  static Future<dynamic> get(String ruta, {String? token}) => _ejecutar(
-    () =>
-        _cliente.get(Uri.parse(AppConfig.url(ruta)), headers: _headers(token)),
-  );
-
-  static Future<dynamic> post(
-    String ruta,
-    Map<String, dynamic> cuerpo, {
-    String? token,
-  }) => _ejecutar(
-    () => _cliente.post(
-      Uri.parse(AppConfig.url(ruta)),
-      headers: _headers(token),
-      body: jsonEncode(cuerpo),
-    ),
-  );
-
-  static Future<dynamic> put(
-    String ruta,
-    Map<String, dynamic> cuerpo, {
-    String? token,
-  }) => _ejecutar(
-    () => _cliente.put(
-      Uri.parse(AppConfig.url(ruta)),
-      headers: _headers(token),
-      body: jsonEncode(cuerpo),
-    ),
-  );
-
-  static Future<dynamic> patch(
-    String ruta,
-    Map<String, dynamic> cuerpo, {
-    String? token,
-  }) => _ejecutar(
-    () => _cliente.patch(
-      Uri.parse(AppConfig.url(ruta)),
-      headers: _headers(token),
-      body: jsonEncode(cuerpo),
-    ),
+  static Future<dynamic> get(String ruta) => _ejecutar(
+    () async =>
+        _cliente.get(Uri.parse(AppConfig.url(ruta)), headers: await _headers()),
   );
 
   /// Alta de reporte con evidencias fotográficas.
   static Future<dynamic> postMultipart(
     String ruta,
     Map<String, String> campos,
-    List<String> rutasFotos, {
-    String? token,
-  }) async {
+    List<String> rutasFotos,
+  ) async {
     try {
       final peticion = http.MultipartRequest(
         'POST',
@@ -82,9 +48,7 @@ class ApiService {
 
       peticion.fields.addAll(campos);
       peticion.headers['Accept'] = 'application/json';
-      if (token != null && token.isNotEmpty) {
-        peticion.headers['Authorization'] = 'Bearer $token';
-      }
+      peticion.headers['X-Dispositivo'] = await DispositivoService.obtenerId();
 
       for (final ruta in rutasFotos) {
         if (ruta.isEmpty || !File(ruta).existsSync()) continue;

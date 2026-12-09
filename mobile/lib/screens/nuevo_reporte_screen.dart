@@ -5,11 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart' as latlong;
-import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
 import '../models/categoria.dart';
-import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/reporte_repository.dart';
 import '../theme/app_theme.dart';
@@ -258,8 +256,7 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
   void _anterior() => setState(() => _paso = (_paso - 1).clamp(0, 3));
 
   Future<void> _enviar() async {
-    final token = context.read<AuthProvider>().token;
-    if (token == null || _categoria == null) return;
+    if (_categoria == null) return;
 
     setState(() {
       _enviando = true;
@@ -267,8 +264,7 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
     });
 
     try {
-      await ReporteRepository.crear(
-        token: token,
+      final respuesta = await ReporteRepository.crear(
         categoriaId: _categoria!.id,
         titulo: _titulo.text.trim(),
         descripcion: _descripcion.text.trim(),
@@ -278,7 +274,12 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
         fotos: _fotos.map((foto) => foto.path).toList(),
       );
 
-      if (mounted) Navigator.of(context).pop(true);
+      final folio =
+          (respuesta['reporte'] is Map ? respuesta['reporte']['folio'] : null)
+              ?.toString();
+
+      // Devuelve el folio a la pantalla principal para mostrarlo.
+      if (mounted) Navigator.of(context).pop(folio ?? '');
     } on ApiException catch (error) {
       setState(() => _errorEnvio = error.message);
     } catch (error) {
@@ -488,11 +489,7 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
           ),
           child: Row(
             children: [
-              Icon(
-                Icons.info_outline,
-                color: context.palette.accent,
-                size: 19,
-              ),
+              Icon(Icons.info_outline, color: context.palette.accent, size: 19),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -598,10 +595,7 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(
-                        Icons.my_location,
-                        color: context.palette.accent,
-                      ),
+                    : Icon(Icons.my_location, color: context.palette.accent),
                 onPressed: _obteniendoUbicacion ? null : _obtenerUbicacion,
                 tooltip: 'Usar mi ubicación actual',
               ),
@@ -612,10 +606,7 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
           const SizedBox(height: 10),
           Text(
             _errorUbicacion!,
-            style: TextStyle(
-              color: context.palette.dangerText,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: context.palette.dangerText, fontSize: 12),
           ),
         ],
         const SizedBox(height: 14),
@@ -832,10 +823,7 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
             ),
             child: Text(
               _errorEnvio!,
-              style: TextStyle(
-                color: context.palette.dangerText,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: context.palette.dangerText, fontSize: 12),
             ),
           ),
         ],
@@ -877,9 +865,7 @@ class _NuevoReporteScreenState extends State<NuevoReporteScreen> {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
       decoration: BoxDecoration(
         color: context.palette.surface,
-        border: Border(
-          top: BorderSide(color: context.palette.border),
-        ),
+        border: Border(top: BorderSide(color: context.palette.border)),
       ),
       child: Row(
         children: [

@@ -1,6 +1,6 @@
 # Mobile — Mochis Reporta, app ciudadana Flutter (Android)
 
-Aplicación móvil para **ciudadanos**: consultar el mapa público, registrarse, enviar
+Aplicación móvil para **ciudadanos**, **sin cuenta**: consultar el mapa público, enviar
 reportes con GPS y fotos, y monitorizar **solo sus propios reportes**. El entregable es un
 APK de Android; el binario no se versiona.
 
@@ -23,13 +23,18 @@ Volver al [README raíz](../README.md).
 
 ## Propósito
 
-- Registro e inicio de sesión de ciudadanos; token guardado con `flutter_secure_storage`.
+- Sin registro ni login: al abrirla por primera vez genera un identificador anónimo
+  aleatorio (192 bits) guardado con `flutter_secure_storage` y lo envía en el encabezado
+  `X-Dispositivo`. La API solo guarda su SHA-256.
 - Mapa de Los Mochis con `flutter_map` y filtro por categoría.
 - Asistente de 4 pasos: categoría, descripción/ubicación, fotos y confirmación.
 - GPS automático validado contra los límites de Los Mochis, con ajuste manual del punto.
 - Hasta 3 fotos JPEG/PNG/WebP de 5 MB como máximo.
 - “Mis reportes”, detalle con evidencias, coordenadas, historial y estado.
-- Perfil: nombre, teléfono y cambio de contraseña.
+- Al enviar un reporte se muestra su **folio** (copiable) para consultarlo después.
+- Ajustes: consulta de cualquier reporte por folio, tema claro/oscuro, privacidad y cobertura.
+- Si se desinstala la app, “Mis reportes” empieza vacío; los reportes siguen
+  consultables por folio.
 
 La app **no** gestiona usuarios ni cambia estados: eso es exclusivo del panel web `ADMIN`.
 
@@ -38,9 +43,9 @@ La app **no** gestiona usuarios ni cambia estados: eso es exclusivo del panel we
 | Paquete | Uso |
 |---|---|
 | Flutter 3 / Dart `^3.13.2` | Framework y SDK |
-| provider | Estado de autenticación |
+| provider | Tema claro/oscuro |
 | http | Cliente de la API |
-| flutter_secure_storage | Token JWT en el dispositivo |
+| flutter_secure_storage | Identificador anónimo del teléfono |
 | flutter_map + latlong2 | Mapa y coordenadas |
 | geolocator | GPS y permisos de ubicación |
 | image_picker | Cámara y galería |
@@ -120,9 +125,9 @@ En Android 6+ los permisos peligrosos se solicitan en tiempo de ejecución.
 Flujo ciudadano típico:
 
 ```text
-Splash → Login / Registro → Home →(Mapa|Nuevo reporte|Mis reportes|Perfil)
-                                      │
-                                      └─ Detalle del reporte
+Home →(Mapa | Nuevo reporte | Mis reportes | Ajustes)
+            │                  │             │
+            └─ Folio enviado   └─ Detalle    └─ Consulta por folio → Detalle
 ```
 
 - El alta de reportes está limitada al rectángulo de Los Mochis; fuera de él se muestra
@@ -138,14 +143,14 @@ flutter analyze
 flutter test
 ```
 
-Resultado esperado: **0 issues** y **5 pruebas, 0 fallos**:
+Resultado esperado: **0 issues** y **7 pruebas, 0 fallos**:
 
-- `test/widget_test.dart`: pantalla de carga inicial.
+- `test/widget_test.dart`: la app abre directo en el mapa, sin login.
 - `test/ux_test.dart`: paleta Flutter alineada con la web, estado vacío accesible y esqueletos de carga.
 - `test/layout_responsive_test.dart`: detecta overflow de layout en 360, 390 y 820 px
-  para login, registro, home, mis reportes, detalle, nuevo reporte y perfil.
+  para home, mis reportes, detalle (por id y por folio), nuevo reporte y ajustes.
 
-> El test de layout usa una sesión falsa y no necesita backend ni token real.
+> El test de layout usa un identificador de dispositivo fijo y no necesita backend.
 > Las excepciones de plugins no disponibles en el entorno de test (`geolocator`,
 > `image_picker`) se ignoran deliberadamente: solo se comprueba el layout.
 
@@ -156,16 +161,16 @@ mobile/
 ├── pubspec.yaml
 ├── android/                 # Configuración Android y permisos
 ├── lib/
-│   ├── main.dart            # Arranque, Provider y rutas
+│   ├── main.dart            # Arranque y tema
 │   ├── config/app_config.dart
-│   ├── models/              # Usuario, Categoría, Reporte, Historial
-│   ├── providers/auth_provider.dart
-│   ├── services/            # api_service.dart y repositorios
-│   ├── screens/             # splash, login, registro, home, mapa,
-│   │                        # nuevo_reporte, mis_reportes, detalle, perfil
+│   ├── models/              # Categoría, Reporte, Historial
+│   ├── providers/theme_provider.dart
+│   ├── services/            # api_service, dispositivo_service, reporte_repository
+│   ├── screens/             # home (mapa), nuevo_reporte, mis_reportes,
+│   │                        # reporte_detalle, ajustes
 │   ├── theme/app_theme.dart # Paleta teal/ámbar alineada con la web
 │   └── widgets/             # common.dart (estados vacíos, skeletons, SnackBars)
-└── test/                    # 5 pruebas
+└── test/                    # 7 pruebas
 ```
 
 ## Solución de problemas

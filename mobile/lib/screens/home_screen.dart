@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter/services.dart';
 
 import '../models/categoria.dart';
 import '../models/reporte.dart';
-import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/reporte_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/boton_tema.dart';
 import '../widgets/common.dart';
 import '../widgets/mapa_reportes.dart';
+import 'ajustes_screen.dart';
 import 'mis_reportes_screen.dart';
 import 'nuevo_reporte_screen.dart';
-import 'perfil_screen.dart';
 import 'reporte_detalle_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -25,49 +24,43 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _indice = 0;
   final GlobalKey<_MapaPublicoState> _mapaKey = GlobalKey<_MapaPublicoState>();
+  final GlobalKey<MisReportesScreenState> _misReportesKey =
+      GlobalKey<MisReportesScreenState>();
 
   Future<void> _nuevoReporte() async {
-    final creado = await Navigator.of(
-      context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => const NuevoReporteScreen()));
+    final folio = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const NuevoReporteScreen()),
+    );
 
-    if (creado == true && mounted) {
-      setState(() => _indice = 1);
-      _mapaKey.currentState?.recargar();
+    if (folio == null || !mounted) return;
+
+    setState(() => _indice = 1);
+    _mapaKey.currentState?.recargar();
+    _misReportesKey.currentState?.recargar();
+
+    if (folio.isEmpty) {
       mensajeExito(
         context,
         'Reporte enviado. Ahora aparece en “Mis reportes”.',
       );
+      return;
     }
+    await mostrarFolio(context, folio);
   }
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mochis Reporta'),
-        actions: [
-          const BotonTema(compacto: true),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Cerrar sesión',
-            onPressed: () async {
-              await auth.logout();
-              if (context.mounted) {
-                Navigator.of(context).pushReplacementNamed('/login');
-              }
-            },
-          ),
-        ],
+        actions: const [BotonTema(compacto: true)],
       ),
       body: IndexedStack(
         index: _indice,
         children: [
           MapaPublico(key: _mapaKey),
-          const MisReportesScreen(),
-          const PerfilScreen(),
+          MisReportesScreen(key: _misReportesKey),
+          const AjustesScreen(),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -93,9 +86,9 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Mis reportes',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Perfil',
+            icon: Icon(Icons.settings_outlined),
+            activeIcon: Icon(Icons.settings),
+            label: 'Ajustes',
           ),
         ],
       ),
@@ -198,11 +191,7 @@ class _MapaPublicoState extends State<MapaPublico> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.place,
-                      size: 16,
-                      color: context.palette.accent,
-                    ),
+                    Icon(Icons.place, size: 16, color: context.palette.accent),
                     const SizedBox(width: 4),
                     Text(
                       _reportes.isEmpty
@@ -366,4 +355,65 @@ class _HojaReporte extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Confirma el envío y muestra el folio para que el ciudadano lo guarde:
+/// sin cuenta, el folio es la forma de consultar el reporte desde otro
+/// teléfono o tras reinstalar la app.
+Future<void> mostrarFolio(BuildContext context, String folio) {
+  return showDialog<void>(
+    context: context,
+    builder: (contexto) => AlertDialog(
+      icon: Icon(
+        Icons.check_circle_outline,
+        color: contexto.palette.accent,
+        size: 42,
+      ),
+      title: const Text('¡Reporte enviado!'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Tu folio de seguimiento es:',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 10),
+          SelectableText(
+            folio,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+              color: contexto.palette.accent,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Lo verás en “Mis reportes”. Guárdalo: con él puedes consultar el '
+            'estado aunque cambies de teléfono o reinstales la app.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: contexto.palette.muted, fontSize: 13),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton.icon(
+          icon: const Icon(Icons.copy_rounded, size: 18),
+          label: const Text('Copiar folio'),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: folio));
+            if (contexto.mounted) {
+              ScaffoldMessenger.of(contexto)
+                  .showSnackBar(const SnackBar(content: Text('Folio copiado')));
+            }
+          },
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(contexto).pop(),
+          child: const Text('Entendido'),
+        ),
+      ],
+    ),
+  );
 }

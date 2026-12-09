@@ -1,19 +1,24 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../models/reporte.dart';
-import '../providers/auth_provider.dart';
+import '../services/api_service.dart';
 import '../services/reporte_repository.dart';
 import '../theme/app_theme.dart';
 import '../utils/fechas.dart';
 import '../widgets/common.dart';
 import '../widgets/mapa_reportes.dart';
 
+/// Detalle y seguimiento de un reporte.
+///
+/// Con [idReporte] muestra un reporte propio (de "Mis reportes"); con [folio]
+/// usa la consulta pública por folio.
 class ReporteDetalleScreen extends StatefulWidget {
-  final int idReporte;
+  final int? idReporte;
+  final String? folio;
 
-  const ReporteDetalleScreen({super.key, required this.idReporte});
+  const ReporteDetalleScreen({super.key, this.idReporte, this.folio})
+    : assert(idReporte != null || folio != null);
 
   @override
   State<ReporteDetalleScreen> createState() => _ReporteDetalleScreenState();
@@ -33,8 +38,6 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
 
   Future<void> _cargar() async {
     if (!mounted) return;
-    final token = context.read<AuthProvider>().token;
-    if (token == null) return;
 
     setState(() {
       _cargando = true;
@@ -42,12 +45,17 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
     });
 
     try {
-      final datos = await ReporteRepository.detalle(widget.idReporte, token);
+      final datos = widget.idReporte != null
+          ? await ReporteRepository.detalle(widget.idReporte!)
+          : await ReporteRepository.porFolio(widget.folio!);
       if (!mounted) return;
       setState(() {
         _reporte = datos['reporte'] as Reporte;
         _historial = datos['historial'] as List<HistorialEvento>;
       });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.message);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = error.toString());
@@ -319,10 +327,7 @@ class _ReporteDetalleScreenState extends State<ReporteDetalleScreen> {
 
   Widget _paso(HistorialEvento evento) {
     final fecha = evento.fechaCambio != null
-        ? formatearFecha(
-            evento.fechaCambio!,
-            patron: 'dd MMM yyyy • HH:mm',
-          )
+        ? formatearFecha(evento.fechaCambio!, patron: 'dd MMM yyyy • HH:mm')
         : '';
 
     return IntrinsicHeight(

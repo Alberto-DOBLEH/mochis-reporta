@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../models/reporte.dart';
-import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/reporte_repository.dart';
 import '../theme/app_theme.dart';
@@ -15,10 +13,11 @@ class MisReportesScreen extends StatefulWidget {
   const MisReportesScreen({super.key});
 
   @override
-  State<MisReportesScreen> createState() => _MisReportesScreenState();
+  State<MisReportesScreen> createState() => MisReportesScreenState();
 }
 
-class _MisReportesScreenState extends State<MisReportesScreen> {
+/// Pública para que la pantalla principal pueda recargarla tras un reporte.
+class MisReportesScreenState extends State<MisReportesScreen> {
   bool _cargando = true;
   String? _error;
   List<Reporte> _reportes = [];
@@ -38,10 +37,10 @@ class _MisReportesScreenState extends State<MisReportesScreen> {
     _cargar();
   }
 
+  Future<void> recargar() => _cargar();
+
   Future<void> _cargar() async {
     if (!mounted) return;
-    final token = context.read<AuthProvider>().token;
-    if (token == null) return;
 
     setState(() {
       _cargando = true;
@@ -49,15 +48,11 @@ class _MisReportesScreenState extends State<MisReportesScreen> {
     });
 
     try {
-      final reportes = await ReporteRepository.misReportes(token);
+      final reportes = await ReporteRepository.misReportes();
       if (!mounted) return;
       setState(() => _reportes = reportes);
     } on ApiException catch (error) {
       if (!mounted) return;
-      if (error.statusCode == 401) {
-        Navigator.of(context).pushReplacementNamed('/login');
-        return;
-      }
       setState(() => _error = error.message);
     } catch (error) {
       if (!mounted) return;
@@ -153,7 +148,7 @@ class _MisReportesScreenState extends State<MisReportesScreen> {
             SliverFillRemaining(
               child: EstadoVacio(
                 titulo: 'Sin reportes',
-                descripcion: 'Cuando envíes un reporte aparecerá aquí con su seguimiento.',
+                descripcion: 'Cuando envíes un reporte aparecerá aquí con su seguimiento. ¿Reinstalaste la app? Consulta tu folio en Ajustes.',
                 etiquetaAccion: 'Crear mi primer reporte',
                 onAccion: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const NuevoReporteScreen()),
