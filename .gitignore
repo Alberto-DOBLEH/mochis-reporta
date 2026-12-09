@@ -157,7 +157,7 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 
-# === Monitoreo de Servicios Públicos ===
+# === Mochis Reporta ===
 node_modules/
 dist/
 build/
@@ -173,7 +173,7 @@ mobile/android/local.properties
 mobile/android/*.iml
 
 
-# === Monitoreo de Servicios Públicos ===
+# === Mochis Reporta ===
 node_modules/
 dist/
 build/
@@ -189,7 +189,7 @@ mobile/android/local.properties
 mobile/android/*.iml
 
 
-# === Monitoreo de Servicios Públicos ===
+# === Mochis Reporta ===
 node_modules/
 dist/
 build/
@@ -205,7 +205,7 @@ mobile/android/local.properties
 mobile/android/*.iml
 
 
-# === Monitoreo de Servicios Públicos ===
+# === Mochis Reporta ===
 node_modules/
 dist/
 build/
@@ -221,7 +221,7 @@ mobile/android/local.properties
 mobile/android/*.iml
 
 
-# === Monitoreo de Servicios Públicos ===
+# === Mochis Reporta ===
 node_modules/
 dist/
 build/
@@ -237,7 +237,7 @@ mobile/android/local.properties
 mobile/android/*.iml
 
 
-# === Monitoreo de Servicios Públicos ===
+# === Mochis Reporta ===
 node_modules/
 dist/
 build/

@@ -81,7 +81,7 @@ app.use(limiteGlobal);
 
 app.get("/", (req, res) => {
   res.json({
-    mensaje: "API de Monitoreo de Servicios Públicos - Los Mochis",
+    mensaje: "API de Mochis Reporta - Los Mochis",
     version: "1.0.0",
     fase: "Fase 4 - Panel administrativo y mapa público",
     health: "/health",
@@ -117,7 +117,7 @@ app.use(errorHandler);
 if (process.env.VERCEL !== "1") {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => {
-    console.log(`API de servicios públicos escuchando en http://localhost:${PORT}`);
+    console.log(`API de Mochis Reporta escuchando en http://localhost:${PORT}`);
   });
 }
 

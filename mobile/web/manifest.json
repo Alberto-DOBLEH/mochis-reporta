@@ -1,6 +1,6 @@
 {
-    "name": "monitor_servicios_publicos",
-    "short_name": "monitor_servicios_publicos",
+    "name": "Mochis Reporta",
+    "short_name": "Mochis Reporta",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,7 +1,7 @@
 {
   "name": "monitor-servicios-publicos-backend",
   "version": "1.0.0",
-  "description": "API de Monitoreo de Servicios Públicos - Los Mochis, Sinaloa",
+  "description": "API de Mochis Reporta - Sistema de Monitoreo de Servicios Públicos de Los Mochis, Sinaloa",
   "main": "index.js",
   "scripts": {
     "dev": "nodemon index.js",

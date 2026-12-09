@@ -27,9 +27,9 @@ export default function LoginAdmin() {
   return (
     <main className="auth-page" id="contenido-principal" tabIndex={-1}>
       <section className="auth-brand">
-        <div className="brand-mark brand-mark-large">SP</div>
+        <div className="brand-mark brand-mark-large">MR</div>
         <p className="eyebrow">Los Mochis, Sinaloa</p>
-        <h1>Monitoreo de Servicios Públicos</h1>
+        <h1>Mochis Reporta</h1>
         <p className="auth-brand-copy">
           Plataforma municipal para dar seguimiento a reportes ciudadanos de alumbrado,
           baches, drenaje, agua potable, basura y más.
@@ -127,7 +127,7 @@ export default function LoginAdmin() {
         <div className="login-footer-ux">
           <BotonTema />
           <p className="legal-note">
-            Monitoreo de Servicios Públicos · Los Mochis, Sinaloa
+            Mochis Reporta · Sistema de Monitoreo de Servicios Públicos · Los Mochis, Sinaloa
           </p>
         </div>
       </section>

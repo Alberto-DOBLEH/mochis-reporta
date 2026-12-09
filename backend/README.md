@@ -1,4 +1,4 @@
-# Backend — API de Monitoreo de Servicios Públicos
+# Backend — API de Mochis Reporta
 
 API REST que gestiona autenticación, roles, reportes ciudadanos, evidencias, historial de
 estados, estadísticas y exportación CSV. Es el único componente que habla con MariaDB.
@@ -112,7 +112,7 @@ distintos (por ejemplo `http://127.0.0.1:5173`) con `Bloqueado por CORS`.
 ### Pública
 
 `GET /health`, `GET /api/geo`, `GET /api/categorias`, `GET /api/reportes`,
-`GET /downloads/monitoreo-servicios.apk`.
+`GET /downloads/mochis-reporta.apk`.
 
 ### Autenticada (token JWT)
 
@@ -137,7 +137,7 @@ La lista completa está en el [README raíz](../README.md#endpoints).
 | Ruta | Contenido | Versionado |
 |---|---|---|
 | `backend/uploads/reportes/` | Evidencias fotográficas generadas en local | No (`.gitignore`) |
-| `backend/downloads/monitoreo-servicios.apk` | APK servido desde el mapa público | No |
+| `backend/downloads/mochis-reporta.apk` | APK servido desde el mapa público | No |
 
 `URL_PUBLICA` es `/uploads/reportes` y los archivos se sirven con `express.static`.
 Las evidencias usan nombres UUID y se devuelven como URLs absolutas con `BACKEND_URL`.

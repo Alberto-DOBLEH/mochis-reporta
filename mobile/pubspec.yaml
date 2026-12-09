@@ -1,5 +1,5 @@
 name: monitor_servicios_publicos
-description: "App ciudadana de Monitoreo de Servicios Públicos - Los Mochis, Sinaloa."
+description: "Mochis Reporta: app ciudadana para reportar servicios públicos en Los Mochis, Sinaloa."
 publish_to: 'none'
 version: 1.0.0+1
 

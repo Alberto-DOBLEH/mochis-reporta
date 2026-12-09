@@ -19,6 +19,6 @@ void main() {
       ),
     );
 
-    expect(find.text('Monitoreo de Servicios Públicos'), findsOneWidget);
+    expect(find.text('Mochis Reporta'), findsOneWidget);
   });
 }

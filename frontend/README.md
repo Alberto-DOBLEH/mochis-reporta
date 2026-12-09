@@ -1,4 +1,4 @@
-# Frontend — Panel administrativo y mapa público
+# Frontend — Mochis Reporta: panel municipal y mapa público
 
 Cliente web React: panel exclusivo para `ADMIN` con gestión de reportes y una vista pública
 sin login que muestra los reportes geolocalizados y permite descargar el APK ciudadano.
@@ -65,7 +65,7 @@ No hace falta un `.env` para trabajar en local. La configuración está en
 |---|---|---|
 | `VITE_API_URL` | `""` (vacía) | Prefijo opcional de la API. Vacío significa usar el proxy `/api` |
 | `API_BASE_URL` | `VITE_API_URL` sin barra final | Base de las peticiones |
-| `APK_URL` | `${API_BASE_URL}/downloads/monitoreo-servicios.apk` | Enlace de descarga del APK |
+| `APK_URL` | `${API_BASE_URL}/downloads/mochis-reporta.apk` | Enlace de descarga del APK |
 | Proxy `/api` | `http://localhost:3000` | Destino en desarrollo |
 | Puerto dev | `5173` | Configurado en Vite |
 

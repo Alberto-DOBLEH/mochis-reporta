@@ -131,7 +131,7 @@ export default function MapaPublico() {
         <div className="publico-hero-inner">
           <div className="publico-hero-copy">
             <BotonTema className="tema-toggle-hero" />
-            <p className="eyebrow">Consulta ciudadana · Los Mochis, Sinaloa</p>
+            <p className="eyebrow">Mochis Reporta · Los Mochis, Sinaloa</p>
             <h1>Reportes de servicios públicos en tu ciudad</h1>
             <p>
               Explora en el mapa los reportes de alumbrado, baches, drenaje, agua,
@@ -304,7 +304,7 @@ export default function MapaPublico() {
       </section>
 
       <footer className="publico-footer">
-        Monitoreo de Servicios Públicos · Los Mochis, Sinaloa
+        Mochis Reporta · Sistema de Monitoreo de Servicios Públicos · Los Mochis, Sinaloa
       </footer>
     </main>
   );

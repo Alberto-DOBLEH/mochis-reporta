@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Runner principal — Monitoreo de Servicios Públicos (Fases 1 y 2)
+// Runner principal — Mochis Reporta (Fases 1 y 2)
 //
 // Prepara un entorno aislado:
 //   1. Reinicia la base de datos de prueba.
@@ -75,7 +75,7 @@ function reiniciarBaseDeDatos() {
 
 async function ejecutarTodos() {
   console.log(`\n${BOLD}+-----------------------------------------------------------+${RESET}`);
-  console.log(`${BOLD}|   TESTS — MONITOREO DE SERVICIOS PÚBLICOS (FASES 1 Y 2)   |${RESET}`);
+  console.log(`${BOLD}|          TESTS — MOCHIS REPORTA (FASES 1 Y 2)          |${RESET}`);
   console.log(`${BOLD}|   Autenticación, roles, reportes, fotos e historial        |${RESET}`);
   console.log(`${BOLD}+-----------------------------------------------------------+${RESET}`);
 

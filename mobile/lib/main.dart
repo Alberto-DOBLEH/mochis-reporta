@@ -38,7 +38,7 @@ class MiApp extends StatelessWidget {
     final tema = context.watch<ThemeProvider>();
 
     return MaterialApp(
-      title: 'Monitoreo de Servicios Públicos',
+      title: 'Mochis Reporta',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

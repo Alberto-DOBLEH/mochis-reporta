@@ -12,7 +12,7 @@ class AppConfig {
     defaultValue: 'http://10.0.2.2:3000',
   );
 
-  static const String appName = 'Monitoreo de Servicios Públicos';
+  static const String appName = 'Mochis Reporta';
   static const String ciudad = 'Los Mochis, Sinaloa';
 
   // Centro y límites de Los Mochis (deben coincidir con el backend).

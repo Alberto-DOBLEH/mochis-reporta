@@ -1,4 +1,6 @@
-# Monitoreo de Servicios Públicos — Los Mochis, Sinaloa
+# Mochis Reporta — Los Mochis, Sinaloa
+
+> *"Tu ciudad te escucha."* · Sistema de Monitoreo de Servicios Públicos
 
 Sistema de **reporte ciudadano** y **seguimiento administrativo** de servicios públicos.
 Los ciudadanos reportan desde la app Flutter (Android); los administradores gestionan y
@@ -111,7 +113,7 @@ Usa **`localhost:5173`**, no `127.0.0.1:5173`: el backend solo permite ese orige
 | GET | `/api/geo` | Centro, zoom y límites de Los Mochis |
 | GET | `/api/categorias` | Catálogo de 9 servicios públicos |
 | GET | `/api/reportes` | Puntos activos para el mapa |
-| GET | `/downloads/monitoreo-servicios.apk` | APK ciudadano (rango HTTP soportado) |
+| GET | `/downloads/mochis-reporta.apk` | APK ciudadano (rango HTTP soportado) |
 
 ### Autenticados
 
@@ -183,7 +185,7 @@ flutter pub get
 flutter build apk --release
 cd ..
 cp mobile/build/app/outputs/flutter-apk/app-release.apk \
-   backend/downloads/monitoreo-servicios.apk
+   backend/downloads/mochis-reporta.apk
 ```
 
 Salida: `mobile/build/app/outputs/flutter-apk/app-release.apk`.

@@ -79,10 +79,10 @@ export default function AdminDashboard() {
     <div className="dashboard">
       <header className="topbar">
         <div className="topbar-brand">
-          <div className="brand-mark">SP</div>
+          <div className="brand-mark">MR</div>
           <div>
-            <strong>Monitoreo de Servicios Públicos</strong>
-            <span>Los Mochis, Sinaloa</span>
+            <strong>Mochis Reporta</strong>
+            <span>Panel Municipal · Los Mochis</span>
           </div>
         </div>
 
@@ -246,7 +246,7 @@ export default function AdminDashboard() {
       </main>
 
       <footer className="dashboard-footer">
-        Monitoreo de Servicios Públicos · Los Mochis, Sinaloa
+        Mochis Reporta · Sistema de Monitoreo de Servicios Públicos · Los Mochis, Sinaloa
       </footer>
     </div>
   );

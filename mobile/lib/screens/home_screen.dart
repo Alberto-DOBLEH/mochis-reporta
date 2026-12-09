@@ -47,7 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Monitoreo de Servicios'),
+        title: const Text('Mochis Reporta'),
         actions: [
           const BotonTema(compacto: true),
           IconButton(

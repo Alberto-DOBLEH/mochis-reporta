@@ -1,4 +1,4 @@
-# Mobile — App ciudadana Flutter (Android)
+# Mobile — Mochis Reporta, app ciudadana Flutter (Android)
 
 Aplicación móvil para **ciudadanos**: consultar el mapa público, registrarse, enviar
 reportes con GPS y fotos, y monitorizar **solo sus propios reportes**. El entregable es un
@@ -89,7 +89,7 @@ Para publicarlo en el mapa público de la web:
 ```bash
 # desde la raíz del repositorio
 cp mobile/build/app/outputs/flutter-apk/app-release.apk \
-   backend/downloads/monitoreo-servicios.apk
+   backend/downloads/mochis-reporta.apk
 ```
 
 El binario está en `.gitignore`: se envía a revisión por separado.

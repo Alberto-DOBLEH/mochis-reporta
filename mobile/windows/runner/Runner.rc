@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.monitoreo.servicios" "\0"
-            VALUE "FileDescription", "monitor_servicios_publicos" "\0"
+            VALUE "FileDescription", "Mochis Reporta" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "monitor_servicios_publicos" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.monitoreo.servicios. All rights reserved." "\0"
             VALUE "OriginalFilename", "monitor_servicios_publicos.exe" "\0"
-            VALUE "ProductName", "monitor_servicios_publicos" "\0"
+            VALUE "ProductName", "Mochis Reporta" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
