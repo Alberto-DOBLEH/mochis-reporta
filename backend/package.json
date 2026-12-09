@@ -7,7 +7,9 @@
     "dev": "nodemon index.js",
     "start": "node index.js",
     "db:setup": "node setup_db.js",
-    "test": "node tests/run-all-tests.js"
+    "test": "node tests/run-all-tests.js",
+    "db:migrar": "node setup_db.js --migrar",
+    "admin:crear": "node scripts/crear_admin.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

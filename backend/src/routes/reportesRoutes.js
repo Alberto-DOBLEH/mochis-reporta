@@ -7,6 +7,7 @@ const {
   listarTodosAdmin,
   exportarCSV,
   obtenerReporte,
+  consultarPorFolio,
   historialReporte,
   cambiarEstado,
   estadisticas,
@@ -16,7 +17,14 @@ const {
   requiereRol,
 } = require("../middleware/auth");
 const { subirImagenes } = require("../config/uploads");
-const { limiteReportes } = require("../middleware/rateLimiter");
+const {
+  requiereDispositivo,
+  adminODispositivo,
+} = require("../middleware/dispositivo");
+const {
+  limiteReportes,
+  limiteConsultaFolio,
+} = require("../middleware/rateLimiter");
 const { validarCampos } = require("../middleware/validar");
 const { ESTADOS } = require("../constants/estados");
 
@@ -55,7 +63,8 @@ const validarReporte = [
 router.get("/", listarReportes);
 
 // Rutas específicas antes que /:id para evitar capturas ambiguas.
-router.get("/mis-reportes", verificarToken, misReportes);
+router.get("/mis-reportes", requiereDispositivo, misReportes);
+router.get("/folio/:folio", limiteConsultaFolio, consultarPorFolio);
 
 router.get(
   "/admin/todos",
@@ -78,9 +87,10 @@ router.get(
   exportarCSV,
 );
 
+// Alta anónima: no requiere cuenta, solo el identificador del dispositivo.
 router.post(
   "/",
-  verificarToken,
+  requiereDispositivo,
   limiteReportes,
   subirImagenes,
   validarReporte,
@@ -88,8 +98,9 @@ router.post(
   crearReporte,
 );
 
-router.get("/:id", verificarToken, obtenerReporte);
-router.get("/:id/historial", verificarToken, historialReporte);
+// Detalle: el administrador (token) o el dispositivo que creó el reporte.
+router.get("/:id", adminODispositivo, obtenerReporte);
+router.get("/:id/historial", adminODispositivo, historialReporte);
 
 router.patch(
   "/:id/estado",

@@ -83,7 +83,6 @@ app.get("/", (req, res) => {
   res.json({
     mensaje: "API de Mochis Reporta - Los Mochis",
     version: "1.0.0",
-    fase: "Fase 4 - Panel administrativo y mapa público",
     health: "/health",
   });
 });

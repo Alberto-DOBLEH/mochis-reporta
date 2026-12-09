@@ -24,7 +24,8 @@ Volver al [README raíz](../README.md).
 ## Propósito
 
 - Expone `/api/auth`, `/api/admin`, `/api/categorias`, `/api/reportes` y `/api/geo`.
-- Valida JWT, roles (`ADMIN` / `CIUDADANO`) y propiedad de los reportes.
+- Valida el JWT de los administradores y, para la app, el identificador anónimo del
+  teléfono (`X-Dispositivo`, guardado como SHA-256) que define la propiedad de los reportes.
 - Aplica el límite geográfico de Los Mochis a nuevas evidencias y coordenadas.
 - Persiste evidencias en disco y sirve el APK de la app ciudadana.
 - Genera el CSV de reportes con los filtros activos (solo `ADMIN`).
@@ -65,7 +66,7 @@ No sirve la web ni la app: esos clientes están en [`frontend/`](../frontend/REA
 cd backend
 cp .env.example .env       # solo la primera vez
 npm install
-npm run db:setup           # ejecuta BD.sql: crea esquema y datos de prueba
+npm run db:setup           # BD.sql + datos_prueba.sql (borra y recrea DB_NAME)
 npm run dev                # http://localhost:3000
 ```
 
@@ -104,24 +105,32 @@ distintos (por ejemplo `http://127.0.0.1:5173`) con `Bloqueado por CORS`.
 |---|---|
 | `npm run dev` | Servidor con nodemon (recarga al guardar) |
 | `npm start` | Servidor sin recarga |
-| `npm run db:setup` | Reinicia el esquema y carga `BD.sql` (borra datos de prueba previos) |
-| `npm test` | Suite completa: reinicia la BD, levanta la API en `:3100` y ejecuta 133 pruebas |
+| `npm run db:setup` | Borra y recrea `DB_NAME` con `BD.sql` y `datos_prueba.sql` |
+| `npm run db:setup -- --sin-datos` | Solo esquema y catálogo (producción); con `NODE_ENV=production` exige `--forzar` si la base existe |
+| `npm run db:migrar` | Aplica las migraciones pendientes de `migrations/` sin borrar datos |
+| `npm run admin:crear` | Crea un administrador (pide la contraseña sin mostrarla, mínimo 12 caracteres) |
+| `npm test` | Suite completa en una base aparte (`<DB_NAME>_test`), API en `:3100`, 139 pruebas |
 
 ## API
 
 ### Pública
 
 `GET /health`, `GET /api/geo`, `GET /api/categorias`, `GET /api/reportes`,
-`GET /downloads/mochis-reporta.apk`.
+`GET /api/reportes/folio/:folio`, `GET /downloads/mochis-reporta.apk`.
 
-### Autenticada (token JWT)
+### App ciudadana (encabezado `X-Dispositivo`)
 
-`POST /api/auth/registro` y `POST /api/auth/login` son públicos; el resto exige
-`Authorization: Bearer <token>`:
+No hay cuentas de ciudadano ni registro. La app envía un identificador aleatorio de
+32 a 128 caracteres `[A-Za-z0-9_-]`; la API guarda su SHA-256 en `Reporte.id_dispositivo`.
 
+- `POST /api/reportes` (5/min por teléfono, 10/min por IP).
+- `GET /api/reportes/mis-reportes`.
+- `GET /api/reportes/:id` y `/:id/historial`: el teléfono que lo creó o un admin con token.
+
+### Sesión de administrador (`Authorization: Bearer <token>`)
+
+- `POST /api/auth/login` (solo cuentas `ADMIN`).
 - `/api/auth/me`, `PUT /api/auth/perfil`, `PUT /api/auth/password`.
-- `POST /api/reportes`, `GET /api/reportes/mis-reportes`,
-  `GET /api/reportes/:id`, `GET /api/reportes/:id/historial`.
 
 ### Solo `ADMIN`
 
@@ -148,15 +157,17 @@ La función `guardarEvidencias` está aislada para migrar a Cloudinary en produc
 ```text
 backend/
 ├── index.js               # Arranque, CORS, Helmet, rutas, archivos estáticos
-├── setup_db.js            # Carga de BD.sql
+├── setup_db.js            # Crea la base (BD.sql + datos_prueba.sql) y aplica migraciones
+├── migrations/            # Cambios para bases existentes
+├── scripts/crear_admin.js # Alta de administradores
 ├── .env.example           # Plantilla de variables
 ├── src/
 │   ├── config/            # db, validateEnv, uploads
 │   ├── constants/         # geo (Los Mochis), estados y transiciones
 │   ├── controllers/       # auth, admin, categorías, reportes
-│   ├── middleware/        # JWT, roles, rate limit, errores
+│   ├── middleware/        # JWT, roles, dispositivo, rate limit, errores
 │   └── routes/            # authRoutes, adminRoutes, publicRoutes, ...
-├── tests/                 # 133 pruebas + runner autocontenido
+├── tests/                 # 139 pruebas + runner autocontenido
 └── downloads/             # APK local (ignorado)
 ```
 
@@ -169,15 +180,13 @@ npm test
 
 El runner:
 
-1. Ejecuta `setup_db.js` y reinicia `monitor_servicios_publicos`.
-2. Levanta un backend aislado en `http://localhost:3100` con `NODE_ENV=test`.
-3. Ejecuta las suites de autenticación y reportes.
-4. Detiene el servidor al terminar.
+1. Recrea la base de pruebas `DB_NAME_TEST` (por defecto `<DB_NAME>_test`); **nunca**
+   toca la base de desarrollo y se niega a correr si ambas tienen el mismo nombre.
+2. Guarda las evidencias en una carpeta temporal que borra al terminar (`UPLOADS_DIR`).
+3. Levanta un backend aislado en `http://localhost:3100` con `NODE_ENV=test`.
+4. Ejecuta las suites de autenticación y reportes y detiene el servidor.
 
-Resultado esperado: **133 pruebas, 0 fallos**.
-
-> `npm test` **destruye los datos actuales** de la base de prueba. No lo ejecutes contra
-> información que quieras conservar.
+Resultado esperado: **139 pruebas, 0 fallos**.
 
 ## Solución de problemas
 

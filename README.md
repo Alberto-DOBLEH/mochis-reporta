@@ -14,7 +14,7 @@ visualizan los reportes en la web React. Todo el proyecto usa **datos de prueba*
 | [Arquitectura](#arquitectura) | Componentes, puertos y flujo de datos |
 | [Requisitos](#requisitos) | Versiones y herramientas necesarias |
 | [Arranque rápido](#arranque-rápido) | Orden exacto para levantar todo en local |
-| [Credenciales de prueba](#credenciales-de-prueba) | Usuarios `ADMIN` y `CIUDADANO` |
+| [Credenciales de prueba](#credenciales-de-prueba) | Administrador de prueba y dispositivos demo |
 | [Verificación](#verificación) | Comandos y resultados esperados |
 | [Endpoints](#endpoints) | API pública, autenticada y solo administrador |
 | [Ciclo de vida de un reporte](#ciclo-de-vida-de-un-reporte) | Transiciones de estado permitidas |
@@ -35,7 +35,7 @@ variables de entorno, comandos, pruebas, estructura y solución de problemas:
 ## Arquitectura
 
 ```text
- App Flutter (CIUDADANO) ──┐
+ App Flutter (sin cuenta) ─┐
                            ├──► API Express :3000 ──► MariaDB :3307
  Web React (ADMIN) ────────┘          │
    + mapa público sin sesión          └──► /uploads/reportes (evidencias)
@@ -44,14 +44,18 @@ variables de entorno, comandos, pruebas, estructura y solución de problemas:
 
 | Componente | Tecnología | Rol |
 |---|---|---|
-| `mobile/` | Flutter 3 / Dart | Alta de reportes, GPS, fotos, “mis reportes”, perfil |
+| `mobile/` | Flutter 3 / Dart | Alta anónima de reportes, GPS, fotos, “mis reportes”, consulta por folio |
 | `frontend/` | React 19 + Vite 8 + Leaflet | Panel exclusivo de `ADMIN` y mapa público sin sesión |
-| `backend/` | Node.js + Express 5 | Autenticación JWT, roles, reportes, estados, CSV |
-| `BD.sql` | MariaDB 11 | Esquema y datos de prueba |
+| `backend/` | Node.js + Express 5 | JWT de administradores, reportes anónimos, estados, CSV |
+| `BD.sql` | MariaDB 11 | Esquema y catálogo (sin datos de prueba) |
+| `datos_prueba.sql` | MariaDB 11 | Administrador y reportes de ejemplo, solo desarrollo |
+| `backend/migrations/` | SQL | Cambios para bases ya existentes (`npm run db:migrar`) |
 | `docker-compose.yml` | MariaDB en `3307` | Base de datos local |
 
-> La web **solo permite `ADMIN`**. Los ciudadanos **solo existen en la app móvil** y
-> únicamente pueden ver y monitorizar **sus propios reportes**.
+> La web **solo permite `ADMIN`**. Los ciudadanos **no tienen cuenta**: instalan la app y
+> reportan. La app genera un identificador anónimo del teléfono (encabezado
+> `X-Dispositivo`; la API solo guarda su SHA-256) con el que cada ciudadano ve
+> **únicamente sus propios reportes**. Cualquiera puede consultar un reporte con su folio.
 
 ## Requisitos
 
@@ -70,6 +74,7 @@ cd backend
 cp .env.example .env        # solo la primera vez
 npm install
 npm run db:setup            # crea la base y carga datos de prueba
+                            # (si ya tenías una base anterior: npm run db:migrar)
 npm run dev                 # http://localhost:3000
 
 # 3) Web administrativa (en otra terminal)
@@ -90,18 +95,24 @@ Usa **`localhost:5173`**, no `127.0.0.1:5173`: el backend solo permite ese orige
 | Rol | Correo | Contraseña |
 |---|---|---|
 | `ADMIN` | `admin@servicios.test` | `Admin123!` |
-| `CIUDADANO` | `ciudadano1@servicios.test` | `Ciudadano123!` |
-| `CIUDADANO` | `ciudadano2@servicios.test` | `Ciudadano123!` |
+
+Los ciudadanos no tienen credenciales. Los reportes de ejemplo pertenecen a dos
+dispositivos de prueba (`dispositivo-demo-0000000000000001` y `…0002`), útiles para
+probar la API con el encabezado `X-Dispositivo`.
+
+En producción no se cargan datos de prueba: el administrador se crea con
+`npm run admin:crear`. Las credenciales de prueba solo aparecen en la web en modo
+desarrollo.
 
 ## Verificación
 
 | Comando | Resultado esperado |
 |---|---|
-| `cd backend && npm test` | **133/133** pruebas (reinicia la BD de prueba) |
+| `cd backend && npm test` | **139/139** pruebas (usa su propia base `<DB_NAME>_test`) |
 | `cd frontend && npm test` | **6/6** pruebas (UX y regresión de rechazo) |
 | `cd frontend && npm run build` | Compilación correcta |
 | `cd mobile && flutter analyze` | **0 issues** |
-| `cd mobile && flutter test` | **5/5** pruebas (incluye layout responsive) |
+| `cd mobile && flutter test` | **7/7** pruebas (incluye layout responsive) |
 
 ## Endpoints
 
@@ -113,21 +124,26 @@ Usa **`localhost:5173`**, no `127.0.0.1:5173`: el backend solo permite ese orige
 | GET | `/api/geo` | Centro, zoom y límites de Los Mochis |
 | GET | `/api/categorias` | Catálogo de 9 servicios públicos |
 | GET | `/api/reportes` | Puntos activos para el mapa |
+| GET | `/api/reportes/folio/:folio` | Estado e historial de un reporte por su folio |
 | GET | `/downloads/mochis-reporta.apk` | APK ciudadano (rango HTTP soportado) |
 
-### Autenticados
+### App ciudadana (encabezado `X-Dispositivo`, sin cuenta)
 
-| Método | Ruta | Acceso | Descripción |
-|---|---|---|---|
-| POST | `/api/auth/registro` | Público | Crea siempre un `CIUDADANO` |
-| POST | `/api/auth/login` | Público | Login de ambos roles |
-| GET | `/api/auth/me` | Token | Sesión actual |
-| PUT | `/api/auth/perfil` | Token | Nombre y teléfono |
-| PUT | `/api/auth/password` | Token | Cambio de contraseña |
-| POST | `/api/reportes` | Token | Alta (JSON o multipart `fotos`) |
-| GET | `/api/reportes/mis-reportes` | Token | Solo los reportes propios |
-| GET | `/api/reportes/:id` | Token | Propietario o admin |
-| GET | `/api/reportes/:id/historial` | Token | Propietario o admin |
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/api/reportes` | Alta (JSON o multipart `fotos`); 5/min por teléfono y 10/min por IP |
+| GET | `/api/reportes/mis-reportes` | Solo los reportes creados desde ese teléfono |
+| GET | `/api/reportes/:id` | El teléfono que lo creó, o un admin con token |
+| GET | `/api/reportes/:id/historial` | El teléfono que lo creó, o un admin con token |
+
+### Sesión de administrador
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/api/auth/login` | Login (solo cuentas `ADMIN`) |
+| GET | `/api/auth/me` | Sesión actual |
+| PUT | `/api/auth/perfil` | Nombre y teléfono |
+| PUT | `/api/auth/password` | Cambio de contraseña |
 
 ### Solo administrador
 
@@ -153,7 +169,8 @@ PENDIENTE ──→ EN_PROCESO ──→ COMPLETADO ──→ ARCHIVADO
 - Todo cambio se registra en `Reporte_Historial`.
 - `COMPLETADO` y `RECHAZADO` establecen `fecha_cierre`.
 - `RECHAZADO` exige un motivo (`motivo_rechazo`).
-- Un ciudadano **nunca** puede cambiar estados.
+- Solo un administrador puede cambiar estados; el ciudadano ve el seguimiento sin los
+  nombres del personal municipal.
 
 ## Evidencias fotográficas
 

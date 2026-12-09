@@ -9,6 +9,12 @@ const {
 const { sectorDe } = require("../src/controllers/reportesController");
 const { LOS_MOCHIS } = require("../src/constants/geo");
 
+// Dispositivos de prueba: datos_prueba.sql asigna los reportes impares al 1 y
+// los pares al 2 (guardados como SHA-256 de estos identificadores).
+const DISPOSITIVO_1 = "dispositivo-demo-0000000000000001";
+const DISPOSITIVO_2 = "dispositivo-demo-0000000000000002";
+const DISPOSITIVO_NUEVO = `dispositivo-nuevo-${Date.now()}-0000000000`;
+
 // PNG de 1x1 píxel usado como evidencia falsa en las pruebas.
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
@@ -39,38 +45,18 @@ const nuevoFormData = ({
 
 async function testReportes() {
   let tokenAdmin = null;
-  let tokenCiudadano1 = null;
-  let tokenCiudadano2 = null;
   let idReporteJson = null;
   let idReporteFotos = null;
   let idReporteRechazo = null;
   let urlFoto = null;
 
   // ──────────────────────────────────────────────────────────────────────────
-  seccion("PREPARACIÓN — Sesiones");
+  seccion("PREPARACIÓN — Sesión de administrador");
 
   {
     const { status, cuerpo } = await login("admin@servicios.test", "Admin123!");
     assertEqual(status, 200, "Login de admin para pruebas de reportes");
     tokenAdmin = cuerpo.token;
-  }
-
-  {
-    const { status, cuerpo } = await login(
-      "ciudadano1@servicios.test",
-      "Ciudadano123!",
-    );
-    assertEqual(status, 200, "Login de ciudadano 1");
-    tokenCiudadano1 = cuerpo.token;
-  }
-
-  {
-    const { status, cuerpo } = await login(
-      "ciudadano2@servicios.test",
-      "Ciudadano123!",
-    );
-    assertEqual(status, 200, "Login de ciudadano 2");
-    tokenCiudadano2 = cuerpo.token;
   }
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -95,19 +81,33 @@ async function testReportes() {
     const { status } = await hacerRequest("/reportes", {
       method: "POST",
       body: JSON.stringify({
-        titulo: "Reporte sin sesión",
+        titulo: "Reporte sin dispositivo",
         id_categoria: 1,
         latitud: 25.79,
         longitud: -108.98,
       }),
     });
-    assertEqual(status, 401, "Crear reporte sin token retorna 401");
+    assertEqual(status, 400, "Crear reporte sin X-Dispositivo retorna 400");
+  }
+
+  {
+    const { status } = await hacerRequest("/reportes", {
+      method: "POST",
+      headers: { "X-Dispositivo": "corto" },
+      body: JSON.stringify({
+        titulo: "Dispositivo con formato inválido",
+        id_categoria: 1,
+        latitud: 25.79,
+        longitud: -108.98,
+      }),
+    });
+    assertEqual(status, 400, "Un identificador de dispositivo inválido retorna 400");
   }
 
   {
     const { status, cuerpo } = await hacerRequest("/reportes", {
       method: "POST",
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
       body: JSON.stringify({
         titulo: "Reporte fuera de Los Mochis",
         id_categoria: 1,
@@ -125,7 +125,7 @@ async function testReportes() {
   {
     const { status } = await hacerRequest("/reportes", {
       method: "POST",
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
       body: JSON.stringify({
         titulo: "Categoría inexistente",
         id_categoria: 999,
@@ -139,7 +139,7 @@ async function testReportes() {
   {
     const { status } = await hacerRequest("/reportes", {
       method: "POST",
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
       body: JSON.stringify({
         titulo: "abc",
         id_categoria: 1,
@@ -153,7 +153,7 @@ async function testReportes() {
   {
     const { status, cuerpo } = await hacerRequest("/reportes", {
       method: "POST",
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
       body: JSON.stringify({
         titulo: "Fuga de agua en la esquina",
         descripcion: "Sale agua de la tubería desde esta mañana.",
@@ -178,7 +178,7 @@ async function testReportes() {
     const { status, cuerpo } = await hacerFormData(
       "/reportes",
       nuevoFormData({ titulo: "Reporte con tres evidencias", fotos: ["a", "b", "c"] }),
-      { headers: { Authorization: `Bearer ${tokenCiudadano1}` } },
+      { headers: { "X-Dispositivo": DISPOSITIVO_1 } },
     );
     assertEqual(status, 201, "Reporte multipart con 3 fotos retorna 201");
     idReporteFotos = cuerpo.reporte?.id_reporte;
@@ -188,7 +188,7 @@ async function testReportes() {
     const { status } = await hacerFormData(
       "/reportes",
       nuevoFormData({ titulo: "Demasiadas evidencias", fotos: ["a", "b", "c", "d"] }),
-      { headers: { Authorization: `Bearer ${tokenCiudadano1}` } },
+      { headers: { "X-Dispositivo": DISPOSITIVO_1 } },
     );
     assertEqual(status, 400, "Más de 3 imágenes retorna 400");
   }
@@ -201,7 +201,7 @@ async function testReportes() {
       "no-imagen.txt",
     );
     const { status } = await hacerFormData("/reportes", formData, {
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
     });
     assertEqual(status, 400, "Archivo que no es imagen retorna 400");
   }
@@ -209,7 +209,7 @@ async function testReportes() {
   {
     const { status, cuerpo } = await hacerRequest("/reportes", {
       method: "POST",
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
       body: JSON.stringify({
         titulo: "Reporte que será rechazado",
         id_categoria: 9,
@@ -226,7 +226,7 @@ async function testReportes() {
 
   {
     const { status, cuerpo } = await hacerRequest(`/reportes/${idReporteFotos}`, {
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
     });
     assertEqual(status, 200, "Detalle del reporte con fotos responde 200");
     assertEqual(cuerpo.reporte?.fotos?.length, 3, "Se guardaron 3 evidencias");
@@ -266,13 +266,14 @@ async function testReportes() {
     assert(
       cuerpo.reportes.every(
         (r) =>
-          !("usuario" in r) &&
+          !("origen" in r) &&
+          !("id_dispositivo" in r) &&
           r.latitud >= LOS_MOCHIS.bounds.latMin &&
           r.latitud <= LOS_MOCHIS.bounds.latMax &&
           r.longitud >= LOS_MOCHIS.bounds.lngMin &&
           r.longitud <= LOS_MOCHIS.bounds.lngMax,
       ),
-      "Los puntos son exactos, están en Los Mochis y no exponen usuario",
+      "Los puntos son exactos, están en Los Mochis y no exponen datos internos",
     );
     assert(
       cuerpo.reportes.every((r) => r.categoria?.nombre && r.estado),
@@ -294,49 +295,63 @@ async function testReportes() {
   }
 
   // ──────────────────────────────────────────────────────────────────────────
-  seccion("MIS REPORTES — Aislamiento por usuario");
+  seccion("MIS REPORTES — Aislamiento por dispositivo");
 
   {
     const { status, cuerpo } = await hacerRequest("/reportes/mis-reportes", {
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
     });
-    assertEqual(status, 200, "Ciudadano 1 consulta mis-reportes");
-    assertEqual(cuerpo.total, 11, "Ciudadano 1 ve sus 11 reportes");
+    assertEqual(status, 200, "Dispositivo 1 consulta mis-reportes");
+    assertEqual(cuerpo.total, 11, "Dispositivo 1 ve sus 11 reportes");
     assert(
       [idReporteJson, idReporteFotos, idReporteRechazo].every((id) =>
         cuerpo.reportes.some((r) => r.id_reporte === id),
       ),
-      "Los reportes creados quedaron asociados al token, no al body",
+      "Los reportes creados quedaron asociados al dispositivo, no al body",
     );
   }
 
   {
     const { status, cuerpo } = await hacerRequest("/reportes/mis-reportes", {
-      headers: { Authorization: `Bearer ${tokenCiudadano2}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_2 },
     });
-    assertEqual(status, 200, "Ciudadano 2 consulta mis-reportes");
-    assertEqual(cuerpo.total, 8, "Ciudadano 2 ve únicamente sus 8 reportes");
+    assertEqual(status, 200, "Dispositivo 2 consulta mis-reportes");
+    assertEqual(cuerpo.total, 8, "Dispositivo 2 ve únicamente sus 8 reportes");
     assert(
       !cuerpo.reportes.some((r) => r.id_reporte === idReporteJson),
-      "Ciudadano 2 no ve el reporte de ciudadano 1",
+      "Dispositivo 2 no ve el reporte del dispositivo 1",
     );
   }
 
   {
-    const { status } = await hacerRequest(`/reportes/${idReporteJson}`, {
-      headers: { Authorization: `Bearer ${tokenCiudadano2}` },
+    const { status, cuerpo } = await hacerRequest("/reportes/mis-reportes", {
+      headers: { "X-Dispositivo": DISPOSITIVO_NUEVO },
     });
-    assertEqual(status, 403, "Otro ciudadano no puede ver el detalle");
+    assertEqual(status, 200, "Un dispositivo nuevo consulta mis-reportes");
+    assertEqual(cuerpo.total, 0, "Un dispositivo nuevo no tiene reportes");
+  }
+
+  {
+    const { status } = await hacerRequest("/reportes/mis-reportes");
+    assertEqual(status, 400, "mis-reportes sin X-Dispositivo retorna 400");
+  }
+
+  {
+    const { status } = await hacerRequest(`/reportes/${idReporteJson}`, {
+      headers: { "X-Dispositivo": DISPOSITIVO_2 },
+    });
+    assertEqual(status, 403, "Otro dispositivo no puede ver el detalle");
   }
 
   {
     const { status, cuerpo } = await hacerRequest(`/reportes/${idReporteJson}`, {
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
     });
-    assertEqual(status, 200, "El dueño sí puede ver el detalle");
+    assertEqual(status, 200, "El dispositivo que lo creó sí puede ver el detalle");
     assert(
-      !("usuario" in (cuerpo.reporte || {})),
-      "El detalle de ciudadano no expone datos del usuario",
+      !("origen" in (cuerpo.reporte || {})) &&
+        !("id_dispositivo" in (cuerpo.reporte || {})),
+      "El detalle de ciudadano no expone datos internos",
     );
   }
 
@@ -346,9 +361,13 @@ async function testReportes() {
     });
     assertEqual(status, 200, "El admin puede ver cualquier reporte");
     assertEqual(
-      cuerpo.reporte?.usuario?.id_usuario,
-      2,
-      "El detalle de admin incluye el ciudadano correcto",
+      cuerpo.reporte?.origen,
+      "Ciudadano (app)",
+      "El detalle de admin indica que el reporte vino de la app",
+    );
+    assert(
+      !("id_dispositivo" in (cuerpo.reporte || {})),
+      "Ni el admin recibe el identificador del dispositivo",
     );
   }
 
@@ -358,10 +377,10 @@ async function testReportes() {
   {
     const { status } = await hacerRequest(`/reportes/${idReporteJson}/estado`, {
       method: "PATCH",
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
       body: JSON.stringify({ estado: "EN_PROCESO" }),
     });
-    assertEqual(status, 403, "Ciudadano no puede cambiar estados");
+    assertEqual(status, 401, "Sin sesión de admin no se pueden cambiar estados");
   }
 
   {
@@ -429,14 +448,25 @@ async function testReportes() {
     const { status, cuerpo } = await hacerRequest(
       `/reportes/${idReporteJson}/historial`,
       {
-        headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+        headers: { "X-Dispositivo": DISPOSITIVO_1 },
       },
     );
-    assertEqual(status, 200, "Dueño consulta el historial");
+    assertEqual(status, 200, "El dispositivo dueño consulta el historial");
     assertEqual(cuerpo.total, 3, "El historial tiene 3 eventos");
     assert(
       cuerpo.historial.some((h) => h.estado_nuevo === "COMPLETADO"),
       "El timeline incluye la completación",
+    );
+    assertEqual(
+      cuerpo.historial[0].usuario_nombre,
+      "Ciudadano (app)",
+      "El alta aparece como hecha por el ciudadano",
+    );
+    assert(
+      cuerpo.historial
+        .slice(1)
+        .every((h) => h.usuario_nombre === "Administración municipal" && !("id_usuario" in h)),
+      "El ciudadano no ve los nombres del personal municipal",
     );
   }
 
@@ -465,13 +495,47 @@ async function testReportes() {
   }
 
   // ──────────────────────────────────────────────────────────────────────────
+  seccion("CONSULTA POR FOLIO — Sin cuenta ni dispositivo");
+
+  {
+    const { status, cuerpo } = await hacerRequest("/reportes/folio/sp-2026-0002");
+    assertEqual(status, 200, "Consultar un folio existente responde 200 sin encabezados");
+    assertEqual(cuerpo.reporte?.folio, "SP-2026-0002", "El folio no distingue mayúsculas");
+    assert(
+      !("origen" in (cuerpo.reporte || {})) &&
+        !("id_admin_asignado" in (cuerpo.reporte || {})) &&
+        Array.isArray(cuerpo.historial) &&
+        cuerpo.historial.every((h) => !("id_usuario" in h)),
+      "La consulta por folio no expone datos internos",
+    );
+  }
+
+  {
+    const { status } = await hacerRequest("/reportes/folio/SP-1999-9999");
+    assertEqual(status, 404, "Un folio inexistente responde 404");
+  }
+
+  {
+    const { status } = await hacerRequest("/reportes/folio/hola");
+    assertEqual(status, 400, "Un folio con formato inválido responde 400");
+  }
+
+  {
+    const { cuerpo: lista } = await hacerRequest("/reportes/mis-reportes", {
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
+    });
+    const folios = (lista.reportes || []).map((r) => r.folio);
+    assertEqual(new Set(folios).size, folios.length, "Los folios no se repiten");
+  }
+
+  // ──────────────────────────────────────────────────────────────────────────
   seccion("PANEL ADMINISTRATIVO — Listado y métricas");
 
   {
     const { status } = await hacerRequest("/reportes/admin/todos", {
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
     });
-    assertEqual(status, 403, "Ciudadano no accede al listado administrativo");
+    assertEqual(status, 401, "Sin sesión de admin no hay listado administrativo");
   }
 
   {
@@ -481,8 +545,8 @@ async function testReportes() {
     assertEqual(status, 200, "Admin consulta el listado completo");
     assertEqual(cuerpo.total, 19, "El listado incluye los 19 reportes");
     assert(
-      cuerpo.reportes.some((r) => r.usuario?.id_usuario === 2),
-      "El listado admin incluye el ciudadano de cada reporte",
+      cuerpo.reportes.every((r) => r.origen === "Ciudadano (app)"),
+      "El listado admin indica el origen de cada reporte",
     );
     assert(
       cuerpo.reportes.some((r) => r.fotos?.length === 3),
@@ -506,9 +570,9 @@ async function testReportes() {
 
   {
     const { status } = await hacerRequest("/reportes/admin/exportar", {
-      headers: { Authorization: `Bearer ${tokenCiudadano1}` },
+      headers: { "X-Dispositivo": DISPOSITIVO_1 },
     });
-    assertEqual(status, 403, "Ciudadano no puede exportar el CSV");
+    assertEqual(status, 401, "Sin sesión de admin no se exporta el CSV");
   }
 
   {

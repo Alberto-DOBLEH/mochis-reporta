@@ -5,6 +5,17 @@ const {
   seccion,
   login,
 } = require("./helpers");
+const pool = require("../src/config/db");
+const { hashPassword } = require("../src/controllers/authController");
+
+/** Ya no hay registro público: los usuarios de prueba se insertan directo. */
+async function crearUsuario({ nombre, correo, password, rol }) {
+  const [resultado] = await pool.query(
+    "INSERT INTO Usuario (nombre, correo, contrasena, rol, activo) VALUES (?, ?, ?, ?, TRUE)",
+    [nombre, correo, await hashPassword(password), rol],
+  );
+  return resultado.insertId;
+}
 
 async function testAuth() {
   const correoPrueba = `prueba.${Date.now()}@servicios.test`;
@@ -14,7 +25,6 @@ async function testAuth() {
   let idPrueba = null;
   let tokenPrueba = null;
   let tokenAdmin = null;
-  let tokenCiudadano = null;
 
   // ──────────────────────────────────────────────────────────────────────────
   seccion("GEO — Alcance Los Mochis");
@@ -30,7 +40,7 @@ async function testAuth() {
   }
 
   // ──────────────────────────────────────────────────────────────────────────
-  seccion("LOGIN — Administrador y ciudadano");
+  seccion("LOGIN — Solo administradores");
 
   {
     const { status, cuerpo } = await login("admin@servicios.test", "Admin123!");
@@ -42,10 +52,16 @@ async function testAuth() {
   }
 
   {
-    const { status, cuerpo } = await login("ciudadano1@servicios.test", "Ciudadano123!");
-    assertEqual(status, 200, "Login de ciudadano retorna 200");
-    assertEqual(cuerpo.usuario?.rol, "CIUDADANO", "El rol del ciudadano es CIUDADANO");
-    tokenCiudadano = cuerpo.token;
+    const correoCiudadano = `ciudadano.${Date.now()}@servicios.test`;
+    await crearUsuario({
+      nombre: "Cuenta heredada",
+      correo: correoCiudadano,
+      password: passwordPrueba,
+      rol: "CIUDADANO",
+    });
+    const { status, cuerpo } = await login(correoCiudadano, passwordPrueba);
+    assertEqual(status, 403, "Una cuenta CIUDADANO ya no puede iniciar sesión");
+    assert(!cuerpo.token, "La cuenta CIUDADANO no recibe token");
   }
 
   {
@@ -91,60 +107,30 @@ async function testAuth() {
   }
 
   // ──────────────────────────────────────────────────────────────────────────
-  seccion("REGISTRO — Ciudadano");
+  seccion("REGISTRO — Eliminado");
 
   {
-    const { status, cuerpo } = await hacerRequest("/auth/registro", {
+    const { status } = await hacerRequest("/auth/registro", {
       method: "POST",
       body: JSON.stringify({
         nombre: "Usuario de Prueba",
         correo: correoPrueba,
         password: passwordPrueba,
-        telefono: "6680000000",
-        rol: "ADMIN",
       }),
     });
-    assertEqual(status, 201, "Registro de ciudadano retorna 201");
-    assertEqual(cuerpo.usuario?.rol, "CIUDADANO", "El registro público siempre crea CIUDADANO");
-    assert(Boolean(cuerpo.token), "El registro devuelve token");
-    idPrueba = cuerpo.usuario?.id_usuario;
+    assertEqual(status, 404, "El registro público ya no existe");
+  }
+
+  {
+    idPrueba = await crearUsuario({
+      nombre: "Administrador de Prueba",
+      correo: correoPrueba,
+      password: passwordPrueba,
+      rol: "ADMIN",
+    });
+    const { status, cuerpo } = await login(correoPrueba, passwordPrueba);
+    assertEqual(status, 200, "Un segundo administrador puede iniciar sesión");
     tokenPrueba = cuerpo.token;
-  }
-
-  {
-    const { status } = await hacerRequest("/auth/registro", {
-      method: "POST",
-      body: JSON.stringify({
-        nombre: "Usuario Duplicado",
-        correo: correoPrueba,
-        password: passwordPrueba,
-      }),
-    });
-    assertEqual(status, 409, "Correo duplicado retorna 409");
-  }
-
-  {
-    const { status } = await hacerRequest("/auth/registro", {
-      method: "POST",
-      body: JSON.stringify({
-        nombre: "Correo Inválido",
-        correo: "correo-invalido",
-        password: passwordPrueba,
-      }),
-    });
-    assertEqual(status, 400, "Correo inválido retorna 400");
-  }
-
-  {
-    const { status } = await hacerRequest("/auth/registro", {
-      method: "POST",
-      body: JSON.stringify({
-        nombre: "Contraseña Corta",
-        correo: `corta.${Date.now()}@servicios.test`,
-        password: "123",
-      }),
-    });
-    assertEqual(status, 400, "Contraseña corta retorna 400");
   }
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -160,9 +146,9 @@ async function testAuth() {
 
   {
     const { status } = await hacerRequest("/admin/ping", {
-      headers: { Authorization: `Bearer ${tokenCiudadano}` },
+      headers: { "X-Dispositivo": "dispositivo-demo-0000000000000001" },
     });
-    assertEqual(status, 403, "Ciudadano recibe 403 en /admin/ping");
+    assertEqual(status, 401, "Un dispositivo sin sesión no entra a /admin/ping");
   }
 
   {
@@ -176,16 +162,9 @@ async function testAuth() {
     });
     assertEqual(status, 200, "Admin puede listar usuarios");
     assert(
-      Array.isArray(cuerpo.usuarios) && cuerpo.usuarios.length >= 4,
+      Array.isArray(cuerpo.usuarios) && cuerpo.usuarios.length >= 2,
       "El listado incluye a los usuarios de prueba",
     );
-  }
-
-  {
-    const { status } = await hacerRequest("/admin/usuarios", {
-      headers: { Authorization: `Bearer ${tokenCiudadano}` },
-    });
-    assertEqual(status, 403, "Ciudadano no puede listar usuarios");
   }
 
   {
@@ -194,20 +173,18 @@ async function testAuth() {
     });
     assertEqual(status, 200, "Admin puede consultar el resumen");
     assert(
-      cuerpo.usuarios && Number(cuerpo.usuarios.total) >= 3,
+      cuerpo.usuarios && Number(cuerpo.usuarios.total) >= 2,
       "El resumen incluye el total de usuarios",
     );
     assert(
       Array.isArray(cuerpo.reportes_por_estado),
       "El resumen incluye reportes por estado",
     );
-  }
-
-  {
-    const { status } = await hacerRequest("/admin/resumen", {
-      headers: { Authorization: `Bearer ${tokenCiudadano}` },
-    });
-    assertEqual(status, 403, "Ciudadano no puede consultar el resumen administrativo");
+    assert(
+      Number.isInteger(cuerpo.reportes_semana) &&
+        cuerpo.dispositivos_reportando === 2,
+      "El resumen incluye reportes de la semana y dispositivos que reportaron",
+    );
   }
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -275,7 +252,7 @@ async function testAuth() {
       headers: { Authorization: `Bearer ${tokenAdmin}` },
       body: JSON.stringify({ activo: false }),
     });
-    assertEqual(status, 200, "Admin desactiva a un ciudadano");
+    assertEqual(status, 200, "Admin desactiva a otro administrador");
   }
 
   {
@@ -296,12 +273,12 @@ async function testAuth() {
       headers: { Authorization: `Bearer ${tokenAdmin}` },
       body: JSON.stringify({ activo: true }),
     });
-    assertEqual(status, 200, "Admin reactiva al ciudadano");
+    assertEqual(status, 200, "Admin reactiva al otro administrador");
   }
 
   {
     const { status } = await login(correoPrueba, passwordNueva);
-    assertEqual(status, 200, "El ciudadano reactivado puede iniciar sesión");
+    assertEqual(status, 200, "El administrador reactivado puede iniciar sesión");
   }
 
   {

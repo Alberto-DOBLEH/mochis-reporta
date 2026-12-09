@@ -53,12 +53,11 @@ const cambiarEstadoUsuario = async (req, res) => {
 
 const resumen = async (req, res) => {
   try {
-    const [[usuarios], [porEstado], [categorias]] = await Promise.all([
+    const [[usuarios], [porEstado], [categorias], [recientes]] = await Promise.all([
       pool.query(`
         SELECT
           COUNT(*) AS total,
           SUM(rol = 'ADMIN') AS administradores,
-          SUM(rol = 'CIUDADANO') AS ciudadanos,
           SUM(activo = TRUE) AS activos
         FROM Usuario
       `),
@@ -68,12 +67,20 @@ const resumen = async (req, res) => {
         GROUP BY estado
       `),
       pool.query("SELECT COUNT(*) AS total FROM Categoria_Servicio WHERE activo = TRUE"),
+      pool.query(`
+        SELECT
+          SUM(fecha_registro >= NOW() - INTERVAL 7 DAY) AS semana,
+          COUNT(DISTINCT id_dispositivo) AS dispositivos
+        FROM Reporte
+      `),
     ]);
 
     return res.json({
       usuarios: usuarios[0],
       reportes_por_estado: porEstado,
       categorias_activas: categorias[0].total,
+      reportes_semana: Number(recientes[0].semana || 0),
+      dispositivos_reportando: Number(recientes[0].dispositivos || 0),
     });
   } catch (error) {
     console.error("[ADMIN] Error generando resumen:", error);

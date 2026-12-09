@@ -17,7 +17,7 @@ const {
 } = require("../config/uploads");
 
 const COLUMNAS_REPORTE = `
-  r.id_reporte, r.folio, r.id_usuario, r.id_categoria,
+  r.id_reporte, r.folio, r.id_usuario, r.id_dispositivo, r.id_categoria,
   r.titulo, r.descripcion, r.latitud, r.longitud, r.direccion_referencia,
   r.estado, r.prioridad, r.id_admin_asignado,
   r.fecha_registro, r.fecha_actualizacion, r.fecha_cierre, r.motivo_rechazo,
@@ -28,7 +28,7 @@ const COLUMNAS_REPORTE = `
 const JOINES_REPORTE = `
   FROM Reporte r
   INNER JOIN Categoria_Servicio c ON c.id_categoria = r.id_categoria
-  INNER JOIN Usuario u ON u.id_usuario = r.id_usuario
+  LEFT JOIN Usuario u ON u.id_usuario = r.id_usuario
 `;
 
 const serializarReporte = (fila, req, { incluirUsuario = false } = {}) => {
@@ -56,10 +56,7 @@ const serializarReporte = (fila, req, { incluirUsuario = false } = {}) => {
   };
 
   if (incluirUsuario) {
-    reporte.usuario = {
-      id_usuario: fila.id_usuario,
-      nombre: fila.usuario_nombre,
-    };
+    reporte.origen = fila.id_usuario ? fila.usuario_nombre : ORIGEN_CIUDADANO;
     reporte.id_admin_asignado = fila.id_admin_asignado || null;
   }
 
@@ -99,18 +96,44 @@ const adjuntarEvidencias = async (req, reportes) => {
   return reportes;
 };
 
-const obtenerHistorial = async (idReporte) => {
+const ORIGEN_CIUDADANO = "Ciudadano (app)";
+const ORIGEN_MUNICIPIO = "Administración municipal";
+
+/**
+ * Historial de un reporte. El administrador ve quién hizo cada cambio; el
+ * ciudadano solo ve si fue él o el municipio (sin nombres del personal).
+ */
+const obtenerHistorial = async (idReporte, { incluirNombres = false } = {}) => {
   const [filas] = await pool.query(
     `SELECT h.id_historial, h.estado_anterior, h.estado_nuevo, h.comentario,
             h.fecha_cambio, h.id_usuario, u.nombre AS usuario_nombre
      FROM Reporte_Historial h
-     INNER JOIN Usuario u ON u.id_usuario = h.id_usuario
+     LEFT JOIN Usuario u ON u.id_usuario = h.id_usuario
      WHERE h.id_reporte = ?
      ORDER BY h.fecha_cambio ASC, h.id_historial ASC`,
     [idReporte],
   );
 
-  return filas;
+  return filas.map((fila) => {
+    const evento = {
+      id_historial: fila.id_historial,
+      estado_anterior: fila.estado_anterior,
+      estado_nuevo: fila.estado_nuevo,
+      comentario: fila.comentario,
+      fecha_cambio: fila.fecha_cambio,
+    };
+
+    if (!fila.id_usuario) {
+      evento.usuario_nombre = ORIGEN_CIUDADANO;
+    } else if (incluirNombres) {
+      evento.id_usuario = fila.id_usuario;
+      evento.usuario_nombre = fila.usuario_nombre || ORIGEN_MUNICIPIO;
+    } else {
+      evento.usuario_nombre = ORIGEN_MUNICIPIO;
+    }
+
+    return evento;
+  });
 };
 
 const sectorDe = (latitud, longitud) => {
@@ -128,14 +151,32 @@ const sectorDe = (latitud, longitud) => {
 };
 
 const esAdmin = (usuario) => usuario?.rol === "ADMIN";
-const puedeVer = (usuario, idUsuarioReporte) =>
-  esAdmin(usuario) || usuario?.id_usuario === idUsuarioReporte;
+
+/** El administrador ve todo; el ciudadano, solo lo creado desde su dispositivo. */
+const puedeVer = (req, fila) =>
+  esAdmin(req.usuario) ||
+  (Boolean(req.dispositivo) && fila.id_dispositivo === req.dispositivo);
+
+const PREFIJO_FOLIO = "SP";
+
+/** Siguiente consecutivo del año a partir del folio más alto (no del conteo). */
+const siguienteConsecutivo = async (conexion, anio) => {
+  const [filas] = await conexion.query(
+    `SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX(folio, '-', -1) AS UNSIGNED)), 0) AS ultimo
+     FROM Reporte
+     WHERE folio LIKE ?`,
+    [`${PREFIJO_FOLIO}-${anio}-%`],
+  );
+
+  return Number(filas[0].ultimo) + 1;
+};
 
 /**
  * POST /api/reportes
  *
  * Acepta JSON (sin fotos) o multipart/form-data con hasta 3 imágenes
- * en el campo `fotos`. El id_usuario siempre sale del JWT.
+ * en el campo `fotos`. No requiere cuenta: el reporte queda ligado al hash
+ * del dispositivo (encabezado X-Dispositivo).
  */
 const crearReporte = async (req, res) => {
   const { id_categoria, titulo, descripcion, latitud, longitud, direccion_referencia } =
@@ -175,21 +216,18 @@ const crearReporte = async (req, res) => {
     let folio = null;
 
     for (let intento = 0; intento < 4 && !idReporte; intento += 1) {
-      const [conteo] = await conexion.query(
-        "SELECT COUNT(*) AS total FROM Reporte WHERE YEAR(fecha_registro) = YEAR(NOW())",
-      );
-      const consecutivo = Number(conteo[0].total) + 1 + intento;
-      const folioCandidato = `SP-${anio}-${String(consecutivo).padStart(4, "0")}`;
+      const consecutivo = (await siguienteConsecutivo(conexion, anio)) + intento;
+      const folioCandidato = `${PREFIJO_FOLIO}-${anio}-${String(consecutivo).padStart(4, "0")}`;
 
       try {
         const [resultado] = await conexion.query(
           `INSERT INTO Reporte
-            (folio, id_usuario, id_categoria, titulo, descripcion, latitud, longitud,
+            (folio, id_dispositivo, id_categoria, titulo, descripcion, latitud, longitud,
              direccion_referencia, estado, prioridad)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', 'MEDIA')`,
           [
             folioCandidato,
-            req.usuario.id_usuario,
+            req.dispositivo,
             id_categoria,
             String(titulo).trim(),
             descripcion ? String(descripcion).trim() : null,
@@ -222,8 +260,8 @@ const crearReporte = async (req, res) => {
     await conexion.query(
       `INSERT INTO Reporte_Historial
         (id_reporte, estado_anterior, estado_nuevo, comentario, id_usuario)
-       VALUES (?, NULL, 'PENDIENTE', 'Reporte creado por el ciudadano.', ?)`,
-      [idReporte, req.usuario.id_usuario],
+       VALUES (?, NULL, 'PENDIENTE', 'Reporte creado por el ciudadano.', NULL)`,
+      [idReporte],
     );
 
     await conexion.commit();
@@ -321,14 +359,14 @@ const listarReportes = async (req, res) => {
   }
 };
 
-/** GET /api/reportes/mis-reportes — solo los reportes del usuario autenticado. */
+/** GET /api/reportes/mis-reportes — solo los reportes creados desde este dispositivo. */
 const misReportes = async (req, res) => {
   try {
     const limite = Math.min(Number(req.query.limite) || 100, 200);
     const offset = Math.max(Number(req.query.offset) || 0, 0);
 
-    const condiciones = ["r.id_usuario = ?"];
-    const parametros = [req.usuario.id_usuario];
+    const condiciones = ["r.id_dispositivo = ?"];
+    const parametros = [req.dispositivo];
 
     if (req.query.estado) {
       condiciones.push("r.estado = ?");
@@ -384,10 +422,6 @@ const construirFiltrosAdmin = (req) => {
     parametros.push(req.query.categoria_id);
   }
 
-  if (req.query.id_usuario) {
-    condiciones.push("r.id_usuario = ?");
-    parametros.push(req.query.id_usuario);
-  }
 
   if (req.query.prioridad) {
     condiciones.push("r.prioridad = ?");
@@ -495,7 +529,7 @@ const exportarCSV = async (req, res) => {
       "Latitud",
       "Longitud",
       "Direccion",
-      "Ciudadano",
+      "Origen",
       "Motivo rechazo",
     ];
 
@@ -514,7 +548,7 @@ const exportarCSV = async (req, res) => {
           fila.latitud,
           fila.longitud,
           fila.direccion_referencia,
-          fila.usuario_nombre,
+          fila.id_usuario ? fila.usuario_nombre : ORIGEN_CIUDADANO,
           fila.motivo_rechazo,
         ]
           .map(escapar)
@@ -554,22 +588,55 @@ const obtenerReporte = async (req, res) => {
       return res.status(404).json({ error: "Reporte no encontrado" });
     }
 
-    if (!puedeVer(req.usuario, filas[0].id_usuario)) {
+    if (!puedeVer(req, filas[0])) {
       return res.status(403).json({
         error: "Solo puedes consultar tus propios reportes",
       });
     }
 
+    const admin = esAdmin(req.usuario);
     const [reporte] = await adjuntarEvidencias(req, [
-      serializarReporte(filas[0], req, { incluirUsuario: esAdmin(req.usuario) }),
+      serializarReporte(filas[0], req, { incluirUsuario: admin }),
     ]);
 
-    const historial = await obtenerHistorial(id);
+    const historial = await obtenerHistorial(id, { incluirNombres: admin });
 
     return res.json({ reporte, historial });
   } catch (error) {
     console.error("[REPORTES] Error obteniendo reporte:", error);
     return res.status(500).json({ error: "No se pudo obtener el reporte" });
+  }
+};
+
+/**
+ * GET /api/reportes/folio/:folio — consulta pública del estado de un reporte.
+ * Sirve al ciudadano que reinstaló la app o cambió de teléfono. No expone
+ * datos internos (asignación, origen ni nombres del personal).
+ */
+const consultarPorFolio = async (req, res) => {
+  const folio = String(req.params.folio || "").trim().toUpperCase();
+
+  if (!/^SP-\d{4}-\d{4,6}$/.test(folio)) {
+    return res.status(400).json({ error: "El folio no es válido. Ejemplo: SP-2026-0001" });
+  }
+
+  try {
+    const [filas] = await pool.query(
+      `SELECT ${COLUMNAS_REPORTE} ${JOINES_REPORTE} WHERE r.folio = ?`,
+      [folio],
+    );
+
+    if (filas.length === 0) {
+      return res.status(404).json({ error: "No existe un reporte con ese folio" });
+    }
+
+    const [reporte] = await adjuntarEvidencias(req, [serializarReporte(filas[0], req)]);
+    const historial = await obtenerHistorial(filas[0].id_reporte);
+
+    return res.json({ reporte, historial });
+  } catch (error) {
+    console.error("[REPORTES] Error consultando folio:", error);
+    return res.status(500).json({ error: "No se pudo consultar el folio" });
   }
 };
 
@@ -583,7 +650,7 @@ const historialReporte = async (req, res) => {
 
   try {
     const [filas] = await pool.query(
-      "SELECT id_usuario FROM Reporte WHERE id_reporte = ?",
+      "SELECT id_dispositivo FROM Reporte WHERE id_reporte = ?",
       [id],
     );
 
@@ -591,13 +658,15 @@ const historialReporte = async (req, res) => {
       return res.status(404).json({ error: "Reporte no encontrado" });
     }
 
-    if (!puedeVer(req.usuario, filas[0].id_usuario)) {
+    if (!puedeVer(req, filas[0])) {
       return res.status(403).json({
         error: "Solo puedes consultar tus propios reportes",
       });
     }
 
-    const historial = await obtenerHistorial(id);
+    const historial = await obtenerHistorial(id, {
+      incluirNombres: esAdmin(req.usuario),
+    });
     return res.json({ total: historial.length, historial });
   } catch (error) {
     console.error("[REPORTES] Error obteniendo historial:", error);
@@ -712,7 +781,7 @@ const cambiarEstado = async (req, res) => {
       success: true,
       mensaje: `Estado actualizado a ${estado}`,
       reporte: reporteSerializado,
-      historial: await obtenerHistorial(id),
+      historial: await obtenerHistorial(id, { incluirNombres: true }),
     });
   } catch (error) {
     if (conexion) {
@@ -785,6 +854,7 @@ module.exports = {
   listarTodosAdmin,
   exportarCSV,
   obtenerReporte,
+  consultarPorFolio,
   historialReporte,
   cambiarEstado,
   estadisticas,

@@ -1,44 +1,16 @@
 const express = require("express");
 const { body } = require("express-validator");
 const {
-  registro,
   login,
   me,
   actualizarPerfil,
   cambiarPassword,
 } = require("../controllers/authController");
 const { verificarToken } = require("../middleware/auth");
-const { limiteLogin, limiteRegistro } = require("../middleware/rateLimiter");
+const { limiteLogin } = require("../middleware/rateLimiter");
 const { validarCampos } = require("../middleware/validar");
 
 const router = express.Router();
-
-router.post(
-  "/registro",
-  limiteRegistro,
-  [
-    body("nombre")
-      .trim()
-      .isLength({ min: 2, max: 120 })
-      .withMessage("El nombre debe tener entre 2 y 120 caracteres"),
-    body("correo")
-      .trim()
-      .isEmail()
-      .withMessage("El correo no es válido")
-      .isLength({ max: 150 })
-      .withMessage("El correo es demasiado largo"),
-    body("password")
-      .isLength({ min: 8, max: 72 })
-      .withMessage("La contraseña debe tener entre 8 y 72 caracteres"),
-    body("telefono")
-      .optional({ values: "falsy" })
-      .trim()
-      .isLength({ max: 20 })
-      .withMessage("El teléfono es demasiado largo"),
-  ],
-  validarCampos,
-  registro,
-);
 
 router.post(
   "/login",

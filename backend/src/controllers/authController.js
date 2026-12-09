@@ -29,55 +29,9 @@ const generarToken = (usuario) =>
   );
 
 /**
- * POST /api/auth/registro
- * Registro público. Siempre crea un usuario CIUDADANO.
- */
-const registro = async (req, res) => {
-  const { nombre, correo, password, telefono } = req.body;
-
-  try {
-    const correoLimpio = normalizarCorreo(correo);
-
-    const [existentes] = await pool.query(
-      "SELECT id_usuario FROM Usuario WHERE correo = ? LIMIT 1",
-      [correoLimpio],
-    );
-
-    if (existentes.length > 0) {
-      return res.status(409).json({ error: "Ya existe una cuenta con ese correo" });
-    }
-
-    const hash = await bcrypt.hash(password, SALT_ROUNDS);
-
-    const [resultado] = await pool.query(
-      `INSERT INTO Usuario (nombre, correo, contrasena, telefono, rol, activo)
-       VALUES (?, ?, ?, ?, 'CIUDADANO', TRUE)`,
-      [String(nombre).trim(), correoLimpio, hash, telefono ? String(telefono).trim() : null],
-    );
-
-    const [filas] = await pool.query(
-      `SELECT id_usuario, nombre, correo, telefono, rol, activo, fecha_registro
-       FROM Usuario WHERE id_usuario = ?`,
-      [resultado.insertId],
-    );
-
-    const usuario = filas[0];
-
-    return res.status(201).json({
-      success: true,
-      mensaje: "Cuenta de ciudadano creada correctamente",
-      token: generarToken(usuario),
-      usuario: usuarioPublico(usuario),
-    });
-  } catch (error) {
-    console.error("[AUTH] Error en registro:", error);
-    return res.status(500).json({ error: "No se pudo crear la cuenta" });
-  }
-};
-
-/**
  * POST /api/auth/login
- * Login para ciudadanos y administradores.
+ * Login del panel web. Solo administradores: los ciudadanos reportan desde
+ * la app sin cuenta.
  */
 const login = async (req, res) => {
   const correoRecibido = req.body.correo || req.body.usuario;
@@ -108,6 +62,13 @@ const login = async (req, res) => {
 
     if (!contrasenaValida) {
       return res.status(401).json({ success: false, error: "Correo o contraseña incorrectos" });
+    }
+
+    if (usuario.rol !== "ADMIN") {
+      return res.status(403).json({
+        success: false,
+        error: "El acceso con cuenta es solo para administradores",
+      });
     }
 
     await pool.query("UPDATE Usuario SET ultimo_acceso = NOW() WHERE id_usuario = ?", [
@@ -217,7 +178,6 @@ const cambiarPassword = async (req, res) => {
 const hashPassword = async (password) => bcrypt.hash(password, SALT_ROUNDS);
 
 module.exports = {
-  registro,
   login,
   me,
   actualizarPerfil,

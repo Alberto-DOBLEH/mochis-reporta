@@ -1,8 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Runner principal — Mochis Reporta (Fases 1 y 2)
+// Runner principal — Mochis Reporta
 //
 // Prepara un entorno aislado:
-//   1. Reinicia la base de datos de prueba.
+//   1. Reinicia la base de datos de prueba (DB_NAME_TEST o <DB_NAME>_test),
+//      nunca la de desarrollo.
 //   2. Levanta un backend en el puerto 3100 con NODE_ENV=test.
 //   3. Ejecuta todas las suites contra ese backend.
 //   4. Detiene el backend al terminar.
@@ -11,10 +12,29 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 const { spawn, spawnSync } = require("child_process");
+const fs = require("fs");
+const os = require("os");
 const path = require("path");
 
 const PUERTO_TEST = Number(process.env.TEST_PORT || 3100);
 const RAIZ_BACKEND = path.join(__dirname, "..");
+
+require("dotenv").config({ path: path.join(RAIZ_BACKEND, ".env"), quiet: true });
+
+// Las pruebas usan su propia base para no borrar los datos de desarrollo.
+const BASE_DESARROLLO = (process.env.DB_NAME || "monitor_servicios_publicos").trim();
+process.env.DB_NAME = (process.env.DB_NAME_TEST || `${BASE_DESARROLLO}_test`).trim();
+
+if (process.env.DB_NAME === BASE_DESARROLLO) {
+  console.error("DB_NAME_TEST no puede ser igual a DB_NAME: las pruebas borran esa base.");
+  process.exit(1);
+}
+
+// Las evidencias de prueba van a una carpeta temporal, no a uploads/.
+process.env.UPLOADS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "mochis-reporta-tests-"));
+process.on("exit", () => {
+  fs.rmSync(process.env.UPLOADS_DIR, { recursive: true, force: true });
+});
 
 process.env.NODE_ENV = "test";
 process.env.TEST_BASE_URL = `http://localhost:${PUERTO_TEST}/api`;
@@ -52,7 +72,7 @@ async function verificarConexion() {
 }
 
 function reiniciarBaseDeDatos() {
-  console.log(`\n${AMARILLO}[i] Reiniciando base de datos de prueba...${RESET}`);
+  console.log(`\n${AMARILLO}[i] Reiniciando base de datos de prueba (${process.env.DB_NAME})...${RESET}`);
 
   const resultado = spawnSync(
     process.execPath,
@@ -75,7 +95,7 @@ function reiniciarBaseDeDatos() {
 
 async function ejecutarTodos() {
   console.log(`\n${BOLD}+-----------------------------------------------------------+${RESET}`);
-  console.log(`${BOLD}|          TESTS — MOCHIS REPORTA (FASES 1 Y 2)          |${RESET}`);
+  console.log(`${BOLD}|                 TESTS — MOCHIS REPORTA                    |${RESET}`);
   console.log(`${BOLD}|   Autenticación, roles, reportes, fotos e historial        |${RESET}`);
   console.log(`${BOLD}+-----------------------------------------------------------+${RESET}`);
 

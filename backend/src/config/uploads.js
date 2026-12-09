@@ -13,7 +13,11 @@ const multer = require("multer");
 const MAX_IMAGENES = 3;
 const MAX_TAMANO_IMAGEN = 5 * 1024 * 1024; // 5 MB
 
-const DIRECTORIO_UPLOADS = path.join(__dirname, "..", "..", "uploads", "reportes");
+// UPLOADS_DIR permite moverlo (p. ej. a un volumen en producción o a una
+// carpeta temporal durante las pruebas).
+const DIRECTORIO_UPLOADS = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : path.join(__dirname, "..", "..", "uploads", "reportes");
 const URL_PUBLICA = "/uploads/reportes";
 
 const MIME_A_EXT = {
