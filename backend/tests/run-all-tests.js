@@ -51,6 +51,7 @@ const {
   RESET,
   AMARILLO,
 } = require("./helpers");
+const testApp = require("./app.test");
 const testAuth = require("./auth.test");
 const testReportes = require("./reportes.test");
 
@@ -138,11 +139,14 @@ async function ejecutarTodos() {
   console.log(`${VERDE}[OK] Backend de pruebas conectado${RESET}`);
 
   const inicio = Date.now();
+  let errorFatal = false;
 
   try {
+    await testApp();
     await testAuth();
     await testReportes();
   } catch (error) {
+    errorFatal = true;
     console.log(`\n${ROJO}${BOLD}[ERR] Error fatal durante los tests:${RESET}`);
     console.log(`${ROJO}   ${error.message}${RESET}`);
     console.log(`${ROJO}   ${error.stack}${RESET}\n`);
@@ -155,7 +159,8 @@ async function ejecutarTodos() {
 
   console.log(`  ${CYAN}Tiempo total: ${duracion}s${RESET}\n`);
 
-  process.exit(resultado.fallidos > 0 ? 1 : 0);
+  // Un error fatal corta la suite: debe fallar aunque no haya asserts fallidos.
+  process.exit(resultado.fallidos > 0 || errorFatal ? 1 : 0);
 }
 
 ejecutarTodos();

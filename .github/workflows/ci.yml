@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Un push nuevo a la misma rama cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (unitarias + integración con MariaDB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      db:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: monitor_servicios_publicos
+      DB_SSL: "false"
+      JWT_SECRET: secreto_solo_para_ci
+      JWT_EXPIRATION: 8h
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificar sintaxis
+        run: find index.js setup_db.js src scripts tests -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Pruebas unitarias
+        run: npm run test:unit
+
+      - name: Pruebas de integración
+        run: npm run test:integracion
+
+      # Lo mismo que se corre al deployar: esquema sin datos de prueba,
+      # migraciones idempotentes y la protección contra borrar producción.
+      - name: Esquema de producción y migraciones
+        env:
+          DB_NAME: mochis_ci_produccion
+        run: |
+          NODE_ENV=production node setup_db.js --sin-datos
+          node setup_db.js --migrar | tee migrar.log
+          grep -q "No hay migraciones pendientes" migrar.log
+          if NODE_ENV=production node setup_db.js --sin-datos; then
+            echo "setup_db.js borró una base existente con NODE_ENV=production" >&2
+            exit 1
+          fi
+
+      - name: Arranque con configuración de producción
+        env:
+          NODE_ENV: production
+          PORT: 3200
+          DB_NAME: mochis_ci_produccion
+          FRONTEND_URL: https://panel.ejemplo.com
+          BACKEND_URL: http://localhost:3200
+        run: |
+          node index.js > servidor.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3200/health && exit 0
+            sleep 1
+          done
+          cat servidor.log
+          exit 1
+
+  frontend:
+    name: Frontend (pruebas + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_URL: https://api.ejemplo.com
+
+  mobile:
+    name: App móvil (análisis + pruebas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test

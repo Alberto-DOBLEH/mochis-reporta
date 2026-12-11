@@ -46,7 +46,9 @@ app.use(
         return callback(null, true);
       }
 
-      return callback(new Error(`Bloqueado por CORS: ${origin}`));
+      const error = new Error(`Bloqueado por CORS: ${origin}`);
+      error.statusCode = 403;
+      return callback(error);
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     credentials: true,

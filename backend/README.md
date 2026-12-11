@@ -109,7 +109,9 @@ distintos (por ejemplo `http://127.0.0.1:5173`) con `Bloqueado por CORS`.
 | `npm run db:setup -- --sin-datos` | Solo esquema y catálogo (producción); con `NODE_ENV=production` exige `--forzar` si la base existe |
 | `npm run db:migrar` | Aplica las migraciones pendientes de `migrations/` sin borrar datos |
 | `npm run admin:crear` | Crea un administrador (pide la contraseña sin mostrarla, mínimo 12 caracteres) |
-| `npm test` | Suite completa en una base aparte (`<DB_NAME>_test`), API en `:3100`, 139 pruebas |
+| `npm test` | Unitarias + integración (ver [Pruebas](#pruebas)) |
+| `npm run test:unit` | 51 pruebas unitarias, sin base de datos |
+| `npm run test:integracion` | 152 pruebas contra una base aparte (`<DB_NAME>_test`) y la API en `:3100` |
 
 ## API
 
@@ -175,18 +177,34 @@ backend/
 
 ```bash
 cd backend
-npm test
+npm test                  # unitarias + integración
+npm run test:unit         # solo unitarias (no necesita MariaDB)
+npm run test:integracion  # solo integración
 ```
 
-El runner:
+**Unitarias** (`tests/unit/`, con `node:test`): ciclo de estados, límites de Los Mochis y
+sectores, middlewares (`X-Dispositivo`, JWT, roles, validación, manejo de errores),
+almacenamiento de evidencias y `validateEnv`.
+
+**Integración** (`tests/*.test.js`). El runner:
 
 1. Recrea la base de pruebas `DB_NAME_TEST` (por defecto `<DB_NAME>_test`); **nunca**
    toca la base de desarrollo y se niega a correr si ambas tienen el mismo nombre.
 2. Guarda las evidencias en una carpeta temporal que borra al terminar (`UPLOADS_DIR`).
 3. Levanta un backend aislado en `http://localhost:3100` con `NODE_ENV=test`.
-4. Ejecuta las suites de autenticación y reportes y detiene el servidor.
+4. Ejecuta las suites de servidor/CORS, autenticación y reportes y detiene el servidor.
 
-Resultado esperado: **139 pruebas, 0 fallos**.
+Resultado esperado: **51 unitarias y 152 de integración, 0 fallos**.
+
+### CI
+
+`.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`:
+
+- **Backend**: unitarias, integración contra un MariaDB 11 de servicio, creación del
+  esquema de producción (`--sin-datos`), `db:migrar` idempotente, la protección contra
+  borrar una base con `NODE_ENV=production` y un arranque real con `/health`.
+- **Frontend**: Vitest y `vite build`.
+- **App móvil**: `flutter analyze` y `flutter test`.
 
 ## Solución de problemas
 
