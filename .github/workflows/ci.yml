@@ -89,8 +89,18 @@ jobs:
           PORT: 3200
           DB_NAME: mochis_ci_produccion
           FRONTEND_URL: https://panel.ejemplo.com
-          BACKEND_URL: http://localhost:3200
+          # En producción validateEnv exige https y un secreto de >= 32 caracteres.
+          # BACKEND_URL solo arma URLs de evidencias; el health check usa localhost.
+          BACKEND_URL: https://api.ejemplo.com
+          JWT_SECRET: secreto_solo_para_ci_con_32_caracteres_o_mas
         run: |
+          # Una configuración insegura debe impedir el arranque.
+          if JWT_SECRET=corto BACKEND_URL=http://localhost:3200 node index.js > invalido.log 2>&1; then
+            echo "La API arrancó con una configuración insegura en producción" >&2
+            exit 1
+          fi
+          grep -q "Configuración inválida" invalido.log
+
           node index.js > servidor.log 2>&1 &
           for i in $(seq 1 30); do
             curl -fsS http://localhost:3200/health && exit 0
