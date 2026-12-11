@@ -60,14 +60,17 @@ ese origen CORS. El proxy de Vite reenvía `/api` a `http://localhost:3000`.
 
 ## Variables y configuración
 
-No hace falta un `.env` para trabajar en local. La configuración está en
-`frontend/src/config.js` y `frontend/vite.config.js`:
+No hace falta un `.env` para trabajar en local. Para producción, define las variables en
+el hosting (ver `frontend/.env.example`); Vite las incrusta **al compilar**, así que hay
+que volver a desplegar si cambian. La configuración está en `frontend/src/config.js` y
+`frontend/vite.config.js`:
 
 | Variable / ajuste | Valor por defecto | Descripción |
 |---|---|---|
-| `VITE_API_URL` | `""` (vacía) | Prefijo opcional de la API. Vacío significa usar el proxy `/api` |
+| `VITE_API_URL` | `""` (vacía) | URL pública de la API. Vacío significa usar el proxy `/api` |
+| `VITE_APK_URL` | `""` (vacía) | Enlace del APK fuera de la API (p. ej. un Release de GitHub) |
 | `API_BASE_URL` | `VITE_API_URL` sin barra final | Base de las peticiones |
-| `APK_URL` | `${API_BASE_URL}/downloads/mochis-reporta.apk` | Enlace de descarga del APK |
+| `APK_URL` | `VITE_APK_URL`, o `${API_BASE_URL}/downloads/mochis-reporta.apk` | Enlace de descarga del APK |
 | Proxy `/api` | `http://localhost:3000` | Destino en desarrollo |
 | Puerto dev | `5173` | Configurado en Vite |
 

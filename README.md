@@ -42,6 +42,7 @@ administradores gestionan y visualizan los reportes en la web React.
 - [Evidencias fotográficas](#evidencias-fotográficas)
 - [Alcance geográfico](#alcance-geográfico)
 - [APK ciudadano](#apk-ciudadano)
+- [Despliegue](#despliegue)
 - [Estado del proyecto](#estado-del-proyecto)
 
 ## Capturas
@@ -168,7 +169,7 @@ desarrollo.
 
 | Comando | Resultado esperado |
 |---|---|
-| `cd backend && npm test` | **139/139** pruebas (usa su propia base `<DB_NAME>_test`) |
+| `cd backend && npm test` | **70** unitarias + **152** de integración (usa su propia base `<DB_NAME>_test`) |
 | `cd frontend && npm test` | **6/6** pruebas (UX y regresión de rechazo) |
 | `cd frontend && npm run build` | Compilación correcta |
 | `cd mobile && flutter analyze` | **0 issues** |
@@ -297,6 +298,16 @@ flutter build apk --release \
   --dart-define=API_BASE_URL=http://192.168.1.10:3000
 ```
 
+## Despliegue
+
+La guía paso a paso está en **[docs/DEPLOY.md](docs/DEPLOY.md)**: base de datos
+administrada, API, web, fotos en Cloudinary, APK con la URL pública y verificación final.
+
+Con `NODE_ENV=production` la API se niega a arrancar si la configuración es insegura
+(secreto JWT débil, URLs sin `https://`, CORS sin definir). Las variables están
+documentadas en [`backend/.env.example`](backend/.env.example) y
+[`frontend/.env.example`](frontend/.env.example).
+
 ## Estado del proyecto
 
 - [x] Fase 1 — Base de datos y autenticación
@@ -305,7 +316,7 @@ flutter build apk --release \
 - [x] Fase 4 — Mapa público y exportación CSV
 - [x] Fase 5 — Consistencia visual y accesibilidad
 - [x] CI de pruebas del backend en GitHub Actions
-- [ ] Cloudinary para evidencias en producción
+- [x] Configuración lista para producción (validaciones, CORS, proxy, Cloudinary)
 - [ ] Despliegue en la nube
 - [ ] Pruebas en dispositivo real y distribución del APK
 - [ ] Notificaciones push

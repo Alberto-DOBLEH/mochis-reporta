@@ -1,5 +1,6 @@
 const mysql = require("mysql2/promise");
 require("dotenv").config();
+const { opcionesSsl } = require("./ssl");
 
 const connectionConfig = {
   host: process.env.DB_HOST || "127.0.0.1",
@@ -16,9 +17,7 @@ const connectionConfig = {
   connectTimeout: 10000,
 };
 
-if (process.env.DB_SSL === "true") {
-  connectionConfig.ssl = { rejectUnauthorized: false };
-}
+connectionConfig.ssl = opcionesSsl();
 
 const pool = mysql.createPool(connectionConfig);
 

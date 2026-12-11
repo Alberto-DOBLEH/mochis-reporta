@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const mysql = require("mysql2/promise");
 require("dotenv").config();
+const { opcionesSsl } = require("./src/config/ssl");
 
 /**
  * Crea (o recrea) la base de datos indicada en DB_NAME.
@@ -9,6 +10,10 @@ require("dotenv").config();
  *   npm run db:setup                 Borra y recrea la base con datos de prueba.
  *   npm run db:setup -- --sin-datos  Solo esquema y catálogo (producción).
  *   npm run db:migrar                Aplica las migraciones pendientes sin borrar nada.
+ *   ... -- --sin-datos --base-existente
+ *                                    Carga el esquema en la base DB_NAME sin borrarla
+ *                                    ni crearla (proveedores que asignan una base).
+ *                                    Se niega si ya tiene tablas.
  *
  * Con NODE_ENV=production se niega a borrar una base existente salvo que se
  * pase --forzar.
@@ -18,6 +23,7 @@ const args = new Set(process.argv.slice(2));
 const sinDatos = args.has("--sin-datos");
 const forzar = args.has("--forzar");
 const migrar = args.has("--migrar");
+const baseExistente = args.has("--base-existente");
 
 const nombreBase = (process.env.DB_NAME || "monitor_servicios_publicos").trim();
 
@@ -76,6 +82,44 @@ async function registrarMigraciones(connection) {
   }
 }
 
+/** Borra y crea la base DB_NAME (protegido en producción). */
+async function recrearBase(connection) {
+  const [existentes] = await connection.query(
+    "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = ?",
+    [nombreBase],
+  );
+
+  if (existentes.length > 0 && process.env.NODE_ENV === "production" && !forzar) {
+    throw new Error(
+      `La base '${nombreBase}' ya existe y NODE_ENV=production. ` +
+        "Usa --forzar si de verdad quieres borrarla, o --base-existente si el " +
+        "proveedor te la asignó vacía.",
+    );
+  }
+
+  await connection.query(`DROP DATABASE IF EXISTS \`${nombreBase}\``);
+  await connection.query(
+    `CREATE DATABASE \`${nombreBase}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+  );
+  await connection.query(`USE \`${nombreBase}\``);
+}
+
+/** Usa la base DB_NAME sin borrarla ni crearla; debe estar vacía. */
+async function usarBaseVacia(connection) {
+  const [tablas] = await connection.query(
+    "SELECT COUNT(*) AS total FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ?",
+    [nombreBase],
+  );
+
+  if (Number(tablas[0].total) > 0) {
+    throw new Error(
+      `La base '${nombreBase}' ya tiene tablas. Para actualizarla usa: npm run db:migrar`,
+    );
+  }
+
+  await connection.query(`USE \`${nombreBase}\``);
+}
+
 async function runSetup() {
   const dbConfig = {
     host: (process.env.DB_HOST || "127.0.0.1").trim(),
@@ -85,9 +129,7 @@ async function runSetup() {
     multipleStatements: true,
   };
 
-  if (process.env.DB_SSL === "true") {
-    dbConfig.ssl = { rejectUnauthorized: false };
-  }
+  dbConfig.ssl = opcionesSsl();
 
   console.log(`Conectando a MySQL/MariaDB en ${dbConfig.host}:${dbConfig.port}...`);
 
@@ -101,23 +143,11 @@ async function runSetup() {
       return;
     }
 
-    const [existentes] = await connection.query(
-      "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = ?",
-      [nombreBase],
-    );
-
-    if (existentes.length > 0 && process.env.NODE_ENV === "production" && !forzar) {
-      throw new Error(
-        `La base '${nombreBase}' ya existe y NODE_ENV=production. ` +
-          "Usa --forzar si de verdad quieres borrarla.",
-      );
+    if (baseExistente) {
+      await usarBaseVacia(connection);
+    } else {
+      await recrearBase(connection);
     }
-
-    await connection.query(`DROP DATABASE IF EXISTS \`${nombreBase}\``);
-    await connection.query(
-      `CREATE DATABASE \`${nombreBase}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
-    );
-    await connection.query(`USE \`${nombreBase}\``);
 
     console.log("Ejecutando BD.sql...");
     await connection.query(leerSql("BD.sql"));

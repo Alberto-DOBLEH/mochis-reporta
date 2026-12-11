@@ -90,14 +90,31 @@ Copia `backend/.env.example` a `backend/.env`. Valores por defecto para desarrol
 | `DB_USER` | `root` | Usuario de la base |
 | `DB_PASSWORD` | `root` | Contraseña de la base |
 | `DB_NAME` | `monitor_servicios_publicos` | Nombre de la base |
-| `DB_SSL` | `false` | Habilita SSL en la conexión MySQL |
-| `JWT_SECRET` | `cambia_este_secreto_en_produccion` | Secreto de firma; **cambiar en producción** |
+| `DB_SSL` | `false` | `true` activa TLS (lo exigen casi todas las bases administradas) |
+| `DB_SSL_CA` | *(vacía)* | CA en PEM para verificar el certificado del servidor (admite `\n`) |
+| `JWT_SECRET` | `cambia_este_secreto_en_produccion` | Secreto de firma; en producción **≥ 32 caracteres** |
 | `JWT_EXPIRATION` | `8h` | Vigencia del token |
-| `FRONTEND_URL` | `http://localhost:5173` | Origen permitido por CORS |
-| `BACKEND_URL` | `http://localhost:3000` | Base para URLs absolutas de evidencias |
+| `FRONTEND_URL` | `http://localhost:5173` | Orígenes permitidos por CORS (varios separados por comas) |
+| `BACKEND_URL` | `http://localhost:3000` | URL pública de la API; base de las URLs de evidencias |
+| `TRUST_PROXY` | *(vacía)* | Proxies de confianza; vacía = `1` en producción, ninguno en desarrollo |
+| `CLOUDINARY_URL` | *(vacía)* | `cloudinary://<key>:<secret>@<cloud>`; vacía = fotos en disco local |
+| `CLOUDINARY_FOLDER` | `mochis-reporta/reportes` | Carpeta de Cloudinary para las evidencias |
+| `UPLOADS_DIR` | `backend/uploads/reportes` | Carpeta local de evidencias (sin Cloudinary) |
 
 El frontend desarrollado en Vite usa `http://localhost:5173`. El backend rechaza orígenes
 distintos (por ejemplo `http://127.0.0.1:5173`) con `Bloqueado por CORS`.
+
+### Validaciones al arrancar (`src/config/validateEnv.js`)
+
+La API **no arranca** si falta alguna variable de la base de datos o `JWT_SECRET`, o si
+`CLOUDINARY_URL` está mal formada. Con `NODE_ENV=production` además exige:
+
+- `JWT_SECRET` de al menos 32 caracteres y distinto del de ejemplo.
+- `FRONTEND_URL` y `BACKEND_URL` definidas y con `https://`.
+- Avisa (sin detenerse) si falta `CLOUDINARY_URL`, porque el disco del hosting no es permanente.
+
+En producción CORS solo acepta los orígenes de `FRONTEND_URL` (ya no se permite
+`localhost` ni cualquier `*.vercel.app`). Ver la [guía de despliegue](../docs/DEPLOY.md).
 
 ## Comandos
 
@@ -107,10 +124,11 @@ distintos (por ejemplo `http://127.0.0.1:5173`) con `Bloqueado por CORS`.
 | `npm start` | Servidor sin recarga |
 | `npm run db:setup` | Borra y recrea `DB_NAME` con `BD.sql` y `datos_prueba.sql` |
 | `npm run db:setup -- --sin-datos` | Solo esquema y catálogo (producción); con `NODE_ENV=production` exige `--forzar` si la base existe |
+| `npm run db:setup -- --sin-datos --base-existente` | Carga el esquema en una base ya asignada y vacía, sin `DROP`/`CREATE DATABASE` |
 | `npm run db:migrar` | Aplica las migraciones pendientes de `migrations/` sin borrar datos |
 | `npm run admin:crear` | Crea un administrador (pide la contraseña sin mostrarla, mínimo 12 caracteres) |
 | `npm test` | Unitarias + integración (ver [Pruebas](#pruebas)) |
-| `npm run test:unit` | 51 pruebas unitarias, sin base de datos |
+| `npm run test:unit` | 70 pruebas unitarias, sin base de datos |
 | `npm run test:integracion` | 152 pruebas contra una base aparte (`<DB_NAME>_test`) y la API en `:3100` |
 
 ## API
@@ -152,7 +170,10 @@ La lista completa está en el [README raíz](../README.md#endpoints).
 
 `URL_PUBLICA` es `/uploads/reportes` y los archivos se sirven con `express.static`.
 Las evidencias usan nombres UUID y se devuelven como URLs absolutas con `BACKEND_URL`.
-La función `guardarEvidencias` está aislada para migrar a Cloudinary en producción.
+Con `CLOUDINARY_URL` definida, `guardarEvidencias` sube las fotos a Cloudinary (subida
+firmada por API REST, sin dependencias extra) y guarda `secure_url` y `public_id`; si una
+de varias fotos falla, borra las que sí se subieron. `eliminarEvidencias` las quita de
+Cloudinary al deshacer un reporte fallido.
 
 ## Estructura
 
@@ -184,7 +205,8 @@ npm run test:integracion  # solo integración
 
 **Unitarias** (`tests/unit/`, con `node:test`): ciclo de estados, límites de Los Mochis y
 sectores, middlewares (`X-Dispositivo`, JWT, roles, validación, manejo de errores),
-almacenamiento de evidencias y `validateEnv`.
+almacenamiento de evidencias (local y Cloudinary con `fetch` simulado), `validateEnv`,
+CORS, TLS de la base y el manejo de errores en producción.
 
 **Integración** (`tests/*.test.js`). El runner:
 
@@ -194,7 +216,7 @@ almacenamiento de evidencias y `validateEnv`.
 3. Levanta un backend aislado en `http://localhost:3100` con `NODE_ENV=test`.
 4. Ejecuta las suites de servidor/CORS, autenticación y reportes y detiene el servidor.
 
-Resultado esperado: **51 unitarias y 152 de integración, 0 fallos**.
+Resultado esperado: **70 unitarias y 152 de integración, 0 fallos**.
 
 ### CI
 

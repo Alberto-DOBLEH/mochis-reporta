@@ -19,9 +19,19 @@ const {
 } = require("./src/config/uploads");
 const { limiteGlobal } = require("./src/middleware/rateLimiter");
 const errorHandler = require("./src/middleware/errorHandler");
+const { origenesPermitidos } = require("./src/config/cors");
 const pool = require("./src/config/db");
 
 const app = express();
+
+// Detrás del proxy del hosting (Render, Railway, etc.) req.ip debe salir de
+// X-Forwarded-For; si no, el límite por IP agruparía a todos los usuarios.
+// TRUST_PROXY = número de proxies de confianza (por defecto 1 en producción).
+const trustProxy =
+  process.env.TRUST_PROXY || (process.env.NODE_ENV === "production" ? "1" : "");
+if (trustProxy !== "" && trustProxy !== "false") {
+  app.set("trust proxy", /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
+}
 
 app.use(
   helmet({
@@ -29,22 +39,13 @@ app.use(
   }),
 );
 
-const frontendUrl = (process.env.FRONTEND_URL || "").trim().replace(/\/$/, "");
+const permitidos = origenesPermitidos();
 
 app.use(
   cors({
     origin: (origin, callback) => {
       // Flutter, curl y health checks no envían Origin.
-      if (!origin) return callback(null, true);
-
-      if (
-        origin === "http://localhost:5173" ||
-        origin === "http://localhost:3000" ||
-        (frontendUrl && origin === frontendUrl) ||
-        origin.endsWith(".vercel.app")
-      ) {
-        return callback(null, true);
-      }
+      if (!origin || permitidos.has(origin)) return callback(null, true);
 
       const error = new Error(`Bloqueado por CORS: ${origin}`);
       error.statusCode = 403;
@@ -117,9 +118,20 @@ app.use(errorHandler);
 
 if (process.env.VERCEL !== "1") {
   const PORT = process.env.PORT || 3000;
-  app.listen(PORT, () => {
-    console.log(`API de Mochis Reporta escuchando en http://localhost:${PORT}`);
+  const servidor = app.listen(PORT, () => {
+    console.log(`API de Mochis Reporta escuchando en el puerto ${PORT}`);
   });
+
+  // El hosting manda SIGTERM al redeployar: terminar peticiones y cerrar la DB.
+  const apagar = (senal) => {
+    console.log(`${senal} recibido, cerrando la API...`);
+    servidor.close(() => {
+      pool.end().finally(() => process.exit(0));
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+  process.on("SIGTERM", () => apagar("SIGTERM"));
+  process.on("SIGINT", () => apagar("SIGINT"));
 }
 
 module.exports = app;
