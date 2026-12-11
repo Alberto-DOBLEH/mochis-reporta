@@ -1,36 +1,86 @@
-# Mochis Reporta — Los Mochis, Sinaloa
+<div align="center">
 
-> *"Tu ciudad te escucha."* · Sistema de Monitoreo de Servicios Públicos
+# Mochis Reporta
+
+**Sistema de Monitoreo de Servicios Públicos · Los Mochis, Sinaloa**
+
+*"Tu ciudad te escucha."*
+
+[![CI](https://github.com/Alberto-DOBLEH/mochis-reporta/actions/workflows/ci.yml/badge.svg)](https://github.com/Alberto-DOBLEH/mochis-reporta/actions/workflows/ci.yml)
+![Node.js](https://img.shields.io/badge/Node.js-20+-5FA04E?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3-02569B?logo=flutter&logoColor=white)
+![MariaDB](https://img.shields.io/badge/MariaDB-11-003545?logo=mariadb&logoColor=white)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/web/panel-resumen-oscuro.png">
+  <img src="docs/capturas/web/panel-resumen-claro.png" alt="Panel administrativo de Mochis Reporta: resumen general con reportes por estado" width="900">
+</picture>
+
+</div>
 
 Sistema de **reporte ciudadano** y **seguimiento administrativo** de servicios públicos.
-Los ciudadanos reportan desde la app Flutter (Android); los administradores gestionan y
-visualizan los reportes en la web React. Todo el proyecto usa **datos de prueba**.
+Los ciudadanos reportan desde la app Flutter (Android) **sin crear cuenta**; los
+administradores gestionan y visualizan los reportes en la web React.
 
-## Índice — lectura rápida
+> [!NOTE]
+> Todo el proyecto usa **datos de prueba**.
 
-| Sección | Contenido |
+## Índice
+
+- [Capturas](#capturas)
+- [Funcionalidades](#funcionalidades)
+- [Arquitectura](#arquitectura)
+- [Documentación por módulo](#documentación-por-módulo)
+- [Arranque rápido](#arranque-rápido)
+- [Credenciales de prueba](#credenciales-de-prueba)
+- [Verificación](#verificación)
+- [Endpoints](#endpoints)
+- [Ciclo de vida de un reporte](#ciclo-de-vida-de-un-reporte)
+- [Evidencias fotográficas](#evidencias-fotográficas)
+- [Alcance geográfico](#alcance-geográfico)
+- [APK ciudadano](#apk-ciudadano)
+- [Estado del proyecto](#estado-del-proyecto)
+
+## Capturas
+
+### Mapa público (sin sesión)
+
+| Tema claro | Tema oscuro |
+|:---:|:---:|
+| <img src="docs/capturas/web/mapa-publico-claro.png" alt="Mapa público de reportes en tema claro" width="440"> | <img src="docs/capturas/web/mapa-publico-oscuro.png" alt="Mapa público de reportes en tema oscuro" width="440"> |
+
+### Panel administrativo
+
+| Gestión de reportes | Detalle y cambio de estado |
+|:---:|:---:|
+| <img src="docs/capturas/web/panel-reportes-claro.png" alt="Tabla de reportes con filtros y mapa" width="440"> | <img src="docs/capturas/web/panel-detalle.png" alt="Detalle de un reporte con evidencias, seguimiento y cambio de estado" width="440"> |
+| **Inicio de sesión (solo `ADMIN`)** | **Gestión de reportes — tema oscuro** |
+| <img src="docs/capturas/web/login.png" alt="Pantalla de inicio de sesión del administrador" width="440"> | <img src="docs/capturas/web/panel-reportes-oscuro.png" alt="Tabla de reportes en tema oscuro" width="440"> |
+
+<details>
+<summary>Resumen general completo (claro y oscuro)</summary>
+
+<br>
+
+<img src="docs/capturas/web/panel-resumen-claro-completo.png" alt="Resumen general completo en tema claro" width="900">
+
+<img src="docs/capturas/web/panel-resumen-oscuro-completo.png" alt="Resumen general completo en tema oscuro" width="900">
+
+</details>
+
+## Funcionalidades
+
+| Ciudadano (app Flutter) | Administrador (web React) |
 |---|---|
-| [Documentación por módulo](#documentación-por-módulo) | Enlaces directos a los README de `backend/`, `frontend/` y `mobile/` |
-| [Arquitectura](#arquitectura) | Componentes, puertos y flujo de datos |
-| [Requisitos](#requisitos) | Versiones y herramientas necesarias |
-| [Arranque rápido](#arranque-rápido) | Orden exacto para levantar todo en local |
-| [Credenciales de prueba](#credenciales-de-prueba) | Administrador de prueba y dispositivos demo |
-| [Verificación](#verificación) | Comandos y resultados esperados |
-| [Endpoints](#endpoints) | API pública, autenticada y solo administrador |
-| [Ciclo de vida de un reporte](#ciclo-de-vida-de-un-reporte) | Transiciones de estado permitidas |
-| [APK ciudadano](#apk-ciudadano) | Cómo generarlo y dónde colocarlo |
-| [Estado del proyecto](#estado-del-proyecto) | Fases completadas y trabajo opcional |
-
-## Documentación por módulo
-
-Cada carpeta tiene su propio README con propósito, stack, dependencias, instalación,
-variables de entorno, comandos, pruebas, estructura y solución de problemas:
-
-| Módulo | README | Resumen |
-|---|---|---|
-| `backend/` | [backend/README.md](backend/README.md) | API Node/Express, MariaDB, JWT, roles, evidencias y CSV |
-| `frontend/` | [frontend/README.md](frontend/README.md) | Web React admin + mapa público Leaflet, tema claro/oscuro |
-| `mobile/` | [mobile/README.md](mobile/README.md) | App Flutter ciudadana, GPS, fotos, APK release |
+| Reporta sin cuenta, con GPS y hasta 3 fotos | Panel exclusivo para cuentas `ADMIN` |
+| Recibe un **folio** al enviar | Resumen con métricas por estado, categoría y sector |
+| Ve **solo sus propios reportes** (“mis reportes”) | Tabla con filtros, paginación y mapa de puntos |
+| Consulta cualquier reporte por su folio | Cambio de estado con historial y motivo de rechazo |
+| — | Exportación a **CSV** con los filtros activos |
+| Mapa público sin sesión | Tema claro / oscuro |
 
 ## Arquitectura
 
@@ -52,18 +102,27 @@ variables de entorno, comandos, pruebas, estructura y solución de problemas:
 | `backend/migrations/` | SQL | Cambios para bases ya existentes (`npm run db:migrar`) |
 | `docker-compose.yml` | MariaDB en `3307` | Base de datos local |
 
+> [!IMPORTANT]
 > La web **solo permite `ADMIN`**. Los ciudadanos **no tienen cuenta**: instalan la app y
 > reportan. La app genera un identificador anónimo del teléfono (encabezado
 > `X-Dispositivo`; la API solo guarda su SHA-256) con el que cada ciudadano ve
 > **únicamente sus propios reportes**. Cualquiera puede consultar un reporte con su folio.
 
-## Requisitos
+## Documentación por módulo
 
-- Node.js **20+** y npm.
-- Podman o Docker (para el contenedor de MariaDB).
-- Flutter **3.x** (Dart SDK `^3.13.2`) solo si se recompila la app.
+Cada carpeta tiene su propio README con propósito, stack, dependencias, instalación,
+variables de entorno, comandos, pruebas, estructura y solución de problemas.
+
+| Módulo | README | Resumen |
+|---|---|---|
+| `backend/` | [backend/README.md](backend/README.md) | API Node/Express, MariaDB, JWT, roles, evidencias y CSV |
+| `frontend/` | [frontend/README.md](frontend/README.md) | Web React admin + mapa público Leaflet, tema claro/oscuro |
+| `mobile/` | [mobile/README.md](mobile/README.md) | App Flutter ciudadana, GPS, fotos, APK release |
 
 ## Arranque rápido
+
+**Requisitos:** Node.js **20+** y npm · Podman o Docker (para MariaDB) · Flutter **3.x**
+(Dart SDK `^3.13.2`) solo si se recompila la app.
 
 ```bash
 # 1) Base de datos (127.0.0.1:3307, root/root)
@@ -88,7 +147,8 @@ flutter pub get
 flutter run                 # o: flutter build apk --release
 ```
 
-Usa **`localhost:5173`**, no `127.0.0.1:5173`: el backend solo permite ese origen CORS.
+> [!TIP]
+> Usa **`localhost:5173`**, no `127.0.0.1:5173`: el backend solo permite ese origen CORS.
 
 ## Credenciales de prueba
 
@@ -114,9 +174,13 @@ desarrollo.
 | `cd mobile && flutter analyze` | **0 issues** |
 | `cd mobile && flutter test` | **7/7** pruebas (incluye layout responsive) |
 
+Las pruebas del backend también corren en **GitHub Actions** (unitarias + integración con
+MariaDB) en cada pull request y en cada push a `main`.
+
 ## Endpoints
 
-### Públicos
+<details>
+<summary><strong>Públicos</strong> — 6 rutas</summary>
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -127,7 +191,10 @@ desarrollo.
 | GET | `/api/reportes/folio/:folio` | Estado e historial de un reporte por su folio |
 | GET | `/downloads/mochis-reporta.apk` | APK ciudadano (rango HTTP soportado) |
 
-### App ciudadana (encabezado `X-Dispositivo`, sin cuenta)
+</details>
+
+<details>
+<summary><strong>App ciudadana</strong> (encabezado <code>X-Dispositivo</code>, sin cuenta) — 4 rutas</summary>
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -136,7 +203,10 @@ desarrollo.
 | GET | `/api/reportes/:id` | El teléfono que lo creó, o un admin con token |
 | GET | `/api/reportes/:id/historial` | El teléfono que lo creó, o un admin con token |
 
-### Sesión de administrador
+</details>
+
+<details>
+<summary><strong>Sesión de administrador</strong> — 4 rutas</summary>
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -145,7 +215,10 @@ desarrollo.
 | PUT | `/api/auth/perfil` | Nombre y teléfono |
 | PUT | `/api/auth/password` | Cambio de contraseña |
 
-### Solo administrador
+</details>
+
+<details>
+<summary><strong>Solo administrador</strong> — 8 rutas</summary>
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -158,12 +231,21 @@ desarrollo.
 | GET | `/api/reportes/estadisticas` | Métricas por estado/categoría/sector |
 | PATCH | `/api/reportes/:id/estado` | Cambio de estado e historial |
 
+</details>
+
 ## Ciclo de vida de un reporte
 
-```text
-PENDIENTE ──→ EN_PROCESO ──→ COMPLETADO ──→ ARCHIVADO
-    │              │
-    └──────────────┴──────→ RECHAZADO ──→ ARCHIVADO
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> PENDIENTE
+    PENDIENTE --> EN_PROCESO
+    PENDIENTE --> RECHAZADO
+    EN_PROCESO --> COMPLETADO
+    EN_PROCESO --> RECHAZADO
+    COMPLETADO --> ARCHIVADO
+    RECHAZADO --> ARCHIVADO
+    ARCHIVADO --> [*]
 ```
 
 - Todo cambio se registra en `Reporte_Historial`.
@@ -176,7 +258,7 @@ PENDIENTE ──→ EN_PROCESO ──→ COMPLETADO ──→ ARCHIVADO
 
 - Almacenamiento local en `backend/uploads/reportes/` durante desarrollo.
 - Se sirven en `/uploads/reportes/<archivo>` con URL absoluta según `BACKEND_URL`.
-- Máximo 3 imágenes, 5 MB cada una, formatos JPEG/PNG/WebP.
+- Máximo **3 imágenes**, **5 MB** cada una, formatos JPEG/PNG/WebP.
 - Nombres aleatorios (UUID); nunca se usa el nombre original.
 - `guardarEvidencias` está aislada para sustituirla por Cloudinary en producción.
 
@@ -217,8 +299,13 @@ flutter build apk --release \
 
 ## Estado del proyecto
 
-Fases **1 a 5 completadas**: base de datos y autenticación, reportes y mapa,
-app Flutter, mapa público/CSV y consistencia visual + accesibilidad.
-
-Mejoras opcionales pendientes (Fase 6 del plan maestro): Cloudinary en producción,
-despliegue cloud, pruebas en dispositivo real/distribución del APK y notificaciones push.
+- [x] Fase 1 — Base de datos y autenticación
+- [x] Fase 2 — Reportes y mapa
+- [x] Fase 3 — App Flutter
+- [x] Fase 4 — Mapa público y exportación CSV
+- [x] Fase 5 — Consistencia visual y accesibilidad
+- [x] CI de pruebas del backend en GitHub Actions
+- [ ] Cloudinary para evidencias en producción
+- [ ] Despliegue en la nube
+- [ ] Pruebas en dispositivo real y distribución del APK
+- [ ] Notificaciones push
