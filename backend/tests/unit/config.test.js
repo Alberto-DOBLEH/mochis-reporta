@@ -100,14 +100,14 @@ describe("validateEnv", () => {
   const correr = (variables) => {
     const respaldo = { ...process.env };
     const { exit, error, warn } = { exit: process.exit, error: console.error, warn: console.warn };
-    const salida = { codigo: null, avisos: [] };
+    const salida = { codigo: null, avisos: [], errores: [] };
 
-    REQUERIDAS.concat(["NODE_ENV", "FRONTEND_URL", "BACKEND_URL"]).forEach((k) => delete process.env[k]);
+    REQUERIDAS.concat(["NODE_ENV", "FRONTEND_URL", "BACKEND_URL", "CLOUDINARY_URL"]).forEach((k) => delete process.env[k]);
     Object.assign(process.env, variables);
     process.exit = (codigo) => {
       salida.codigo = codigo;
     };
-    console.error = () => {};
+    console.error = (mensaje) => salida.errores.push(mensaje);
     console.warn = (mensaje) => salida.avisos.push(mensaje);
 
     try {
@@ -135,9 +135,56 @@ describe("validateEnv", () => {
     });
   }
 
-  test("en producción avisa si faltan FRONTEND_URL o BACKEND_URL", () => {
-    const { codigo, avisos } = correr({ ...completas, NODE_ENV: "production" });
+  const produccion = {
+    ...completas,
+    NODE_ENV: "production",
+    JWT_SECRET: "x".repeat(48),
+    FRONTEND_URL: "https://mochis-reporta.vercel.app",
+    BACKEND_URL: "https://api.mochis-reporta.app",
+    CLOUDINARY_URL: "cloudinary://123:abc@demo",
+  };
+
+  test("producción completa no detiene el proceso ni avisa", () => {
+    const { codigo, avisos } = correr(produccion);
     assert.equal(codigo, null);
-    assert.match(avisos.join(" "), /FRONTEND_URL, BACKEND_URL/);
+    assert.deepEqual(avisos, []);
+  });
+
+  for (const faltante of ["FRONTEND_URL", "BACKEND_URL"]) {
+    test(`en producción sin ${faltante} detiene el proceso`, () => {
+      const variables = { ...produccion };
+      delete variables[faltante];
+      const { codigo, errores } = correr(variables);
+      assert.equal(codigo, 1);
+      assert.match(errores.join(" "), new RegExp(faltante));
+    });
+  }
+
+  test("en producción exige https", () => {
+    assert.equal(correr({ ...produccion, BACKEND_URL: "http://api.x" }).codigo, 1);
+    assert.equal(
+      correr({ ...produccion, FRONTEND_URL: "https://a.app,http://b.app" }).codigo,
+      1,
+    );
+  });
+
+  test("en producción rechaza un JWT_SECRET corto o el de ejemplo", () => {
+    assert.equal(correr({ ...produccion, JWT_SECRET: "corto" }).codigo, 1);
+    assert.equal(
+      correr({ ...produccion, JWT_SECRET: "cambia_este_secreto_en_produccion" }).codigo,
+      1,
+    );
+  });
+
+  test("en producción avisa si no hay CLOUDINARY_URL", () => {
+    const variables = { ...produccion };
+    delete variables.CLOUDINARY_URL;
+    const { codigo, avisos } = correr(variables);
+    assert.equal(codigo, null);
+    assert.match(avisos.join(" "), /CLOUDINARY_URL/);
+  });
+
+  test("CLOUDINARY_URL mal formada detiene el proceso", () => {
+    assert.equal(correr({ ...completas, CLOUDINARY_URL: "https://cloudinary.com" }).codigo, 1);
   });
 });

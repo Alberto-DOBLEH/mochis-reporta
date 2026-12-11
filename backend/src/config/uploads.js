@@ -2,14 +2,16 @@ const fs = require("fs/promises");
 const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
+const { configCloudinary, subirImagen, eliminarImagen } = require("./cloudinary");
 
 /**
- * Almacenamiento local de evidencias para desarrollo.
+ * Almacenamiento de evidencias.
  *
- * En producción se puede sustituir `guardarEvidencias` por una subida a
- * Cloudinary sin cambiar los controladores: la API siempre devuelve
- * `{ url, public_id }` por cada archivo.
+ * Con CLOUDINARY_URL configurada las fotos se suben a Cloudinary (producción);
+ * sin ella se guardan en disco local (desarrollo y pruebas). En ambos casos se
+ * devuelve `{ url, public_id }` por cada archivo.
  */
+const CARPETA_CLOUDINARY = (process.env.CLOUDINARY_FOLDER || "mochis-reporta/reportes").trim();
 const MAX_IMAGENES = 3;
 const MAX_TAMANO_IMAGEN = 5 * 1024 * 1024; // 5 MB
 
@@ -50,8 +52,27 @@ const subirImagenes = multer({
   },
 }).array("fotos", MAX_IMAGENES);
 
+const guardarEnCloudinary = async (config, archivos) => {
+  const resultados = await Promise.allSettled(
+    archivos.map((archivo) => subirImagen(config, archivo, CARPETA_CLOUDINARY)),
+  );
+  const subidas = resultados.filter((r) => r.status === "fulfilled").map((r) => r.value);
+  const fallo = resultados.find((r) => r.status === "rejected");
+
+  if (fallo) {
+    // No dejar fotos huérfanas si solo una parte se subió.
+    await eliminarEvidencias(subidas);
+    throw fallo.reason;
+  }
+
+  return subidas;
+};
+
 const guardarEvidencias = async (archivos = []) => {
   if (archivos.length === 0) return [];
+
+  const cloudinary = configCloudinary();
+  if (cloudinary) return guardarEnCloudinary(cloudinary, archivos);
 
   await fs.mkdir(DIRECTORIO_UPLOADS, { recursive: true });
 
@@ -74,8 +95,19 @@ const guardarEvidencias = async (archivos = []) => {
 };
 
 const eliminarEvidencias = async (evidencias = []) => {
+  const cloudinary = configCloudinary();
+
   await Promise.all(
     evidencias.map(async (evidencia) => {
+      if (evidencia?.public_id && cloudinary) {
+        try {
+          await eliminarImagen(cloudinary, evidencia.public_id);
+        } catch (error) {
+          console.error("[EVIDENCIAS] No se pudo eliminar de Cloudinary:", error.message);
+        }
+        return;
+      }
+
       if (!evidencia?.url?.startsWith(URL_PUBLICA)) return;
 
       const nombre = path.basename(evidencia.url);

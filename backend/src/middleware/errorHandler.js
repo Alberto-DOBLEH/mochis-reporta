@@ -28,11 +28,14 @@ const errorHandler = (err, req, res, next) => {
     }
   }
 
-  return res.status(err.statusCode || 500).json({
-    error:
-      process.env.NODE_ENV === "production"
-        ? "Error interno del servidor"
-        : err.message || "Error interno del servidor",
+  const status = Number(err.statusCode || err.status) || 500;
+
+  // Los errores 4xx son del cliente y su mensaje es útil (CORS, formato de
+  // imagen...); los 5xx se ocultan en producción para no filtrar detalles.
+  const ocultar = status >= 500 && process.env.NODE_ENV === "production";
+
+  return res.status(status).json({
+    error: ocultar ? "Error interno del servidor" : err.message || "Error interno del servidor",
   });
 };
 
