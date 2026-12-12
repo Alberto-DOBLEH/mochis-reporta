@@ -1313,6 +1313,12 @@ tbody tr:hover {
 }
 
 .detalle-bloque h3,
+.cambio-estado h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
 .estado-final {
   margin: 0;
   padding: 14px 18px;
@@ -1327,12 +1333,6 @@ tbody tr:hover {
   background: rgba(220, 38, 38, 0.18);
   border-color: rgba(220, 38, 38, 0.38);
   color: #fca5a5;
-}
-
-.cambio-estado h3 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: var(--text);
 }
 
 .detalle-bloque p {
