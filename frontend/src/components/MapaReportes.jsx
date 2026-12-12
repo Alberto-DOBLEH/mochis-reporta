@@ -15,7 +15,7 @@ const ESTADOS_MAPA = {
 };
 
 const colorSimbolo = (color) => {
-  const hex = (color || "#0f766e").replace("#", "");
+  const hex = (color || "#126f22").replace("#", "");
   const completo = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex;
   const rgb = [0, 2, 4].map((i) => parseInt(completo.slice(i, i + 2), 16) / 255);
   const [r, g, b] = rgb.map((c) =>
@@ -28,7 +28,7 @@ const colorSimbolo = (color) => {
 const crearIcono = (color, estado, seleccionado) =>
   L.divIcon({
     className: "marker-leaflet",
-    html: `<div class="marker-punto${seleccionado ? " marker-seleccionado" : ""}" style="--marker-color:${color || "#0f766e"}; --marker-texto:${colorSimbolo(color)}">
+    html: `<div class="marker-punto${seleccionado ? " marker-seleccionado" : ""}" style="--marker-color:${color || "#126f22"}; --marker-texto:${colorSimbolo(color)}">
              <span>${ESTADOS_MAPA[estado]?.simbolo || "•"}</span>
            </div>`,
     iconSize: [32, 32],

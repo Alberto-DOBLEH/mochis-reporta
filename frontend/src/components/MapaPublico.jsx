@@ -7,6 +7,7 @@ import {
 } from "../services/reportes";
 import MapaReportes from "./MapaReportes";
 import BotonTema from "./BotonTema";
+import Logo from "./Logo";
 import EstadoVacio from "./EstadoVacio";
 import { SkeletonTabla } from "./Skeleton";
 import { useToast } from "./Toast";
@@ -131,7 +132,13 @@ export default function MapaPublico() {
         <div className="publico-hero-inner">
           <div className="publico-hero-copy">
             <BotonTema className="tema-toggle-hero" />
-            <p className="eyebrow">Mochis Reporta · Los Mochis, Sinaloa</p>
+            <div className="publico-marca">
+              <Logo tamano="mediano" decorativo />
+              <div>
+                <strong>Mochis Reporta</strong>
+                <span>Los Mochis, Sinaloa</span>
+              </div>
+            </div>
             <h1>Reportes de servicios públicos en tu ciudad</h1>
             <p>
               Explora en el mapa los reportes de alumbrado, baches, drenaje, agua,

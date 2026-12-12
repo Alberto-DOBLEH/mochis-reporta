@@ -6,14 +6,16 @@ import 'package:monitor_servicios_publicos/widgets/common.dart';
 
 void main() {
   test('la paleta Flutter coincide con los tokens de la web', () {
-    expect(AppColors.primary.toARGB32(), 0xFF0F766E);
-    expect(AppColors.primaryDark.toARGB32(), 0xFF115E59);
+    // Paleta del logo (frontend/colors.txt) y tokens de frontend/src/style.css.
+    expect(AppColors.primary.toARGB32(), 0xFF126F22);
+    expect(AppColors.primaryDark.toARGB32(), 0xFF0E5A1B);
+    expect(AppColors.evergreen.toARGB32(), 0xFF273629);
     expect(AppColors.amber.toARGB32(), 0xFFF59E0B);
-    expect(AppColors.background.toARGB32(), 0xFFF8FAFC);
-    expect(AppColors.surfaceAlt.toARGB32(), 0xFFF1F5F9);
-    expect(AppColors.text.toARGB32(), 0xFF0F172A);
-    expect(AppColors.muted.toARGB32(), 0xFF64748B);
-    expect(AppColors.border.toARGB32(), 0xFFE2E8F0);
+    expect(AppColors.background.toARGB32(), 0xFFF7F8F5);
+    expect(AppColors.surfaceAlt.toARGB32(), 0xFFEEF1EB);
+    expect(AppColors.text.toARGB32(), 0xFF151313);
+    expect(AppColors.muted.toARGB32(), 0xFF5A625A);
+    expect(AppColors.border.toARGB32(), 0xFFDDE2D8);
   });
 
   testWidgets('el estado vacío ofrece una acción accesible', (tester) async {
