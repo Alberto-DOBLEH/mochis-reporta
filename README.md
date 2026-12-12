@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/logo-claro.webp">
+  <img src="frontend/public/logo.webp" alt="Logo de Mochis Reporta: pin de ubicación verde con una palmera y las letras MR" width="160">
+</picture>
+
 # Mochis Reporta
 
 **Sistema de Monitoreo de Servicios Públicos · Los Mochis, Sinaloa**
