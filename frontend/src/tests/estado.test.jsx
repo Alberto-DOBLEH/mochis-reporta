@@ -28,11 +28,11 @@ const detalle = {
   historial: [],
 };
 
-function renderDetalle(onEstadoActualizado = vi.fn()) {
+function renderDetalle(onEstadoActualizado = vi.fn(), datos = detalle) {
   return render(
     <ToastProvider>
       <ReporteDetalle
-        detalle={detalle}
+        detalle={datos}
         token="token-de-prueba"
         onCerrar={vi.fn()}
         onEstadoActualizado={onEstadoActualizado}
@@ -84,5 +84,18 @@ describe("Fase 5 — cambio de estado", () => {
       }, "token-de-prueba");
     });
     expect(onEstadoActualizado).toHaveBeenCalledWith({ ok: true });
+  });
+
+  it("un reporte rechazado ya no permite cambiar su estado", () => {
+    renderDetalle(vi.fn(), {
+      ...detalle,
+      reporte: { ...detalle.reporte, estado: "RECHAZADO" },
+    });
+
+    expect(screen.queryByLabelText("Nuevo estado")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Guardar cambio" })).toBeNull();
+    expect(
+      screen.getByText("Este reporte fue rechazado. Su estado ya no se puede cambiar."),
+    ).toBeTruthy();
   });
 });

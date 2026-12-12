@@ -250,13 +250,13 @@ stateDiagram-v2
     EN_PROCESO --> COMPLETADO
     EN_PROCESO --> RECHAZADO
     COMPLETADO --> ARCHIVADO
-    RECHAZADO --> ARCHIVADO
+    RECHAZADO --> [*]
     ARCHIVADO --> [*]
 ```
 
 - Todo cambio se registra en `Reporte_Historial`.
 - `COMPLETADO` y `RECHAZADO` establecen `fecha_cierre`.
-- `RECHAZADO` exige un motivo (`motivo_rechazo`).
+- `RECHAZADO` exige un motivo (`motivo_rechazo`) y es definitivo: ya no admite cambios.
 - Solo un administrador puede cambiar estados; el ciudadano ve el seguimiento sin los
   nombres del personal municipal.
 

@@ -1313,6 +1313,22 @@ tbody tr:hover {
 }
 
 .detalle-bloque h3,
+.estado-final {
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+:root[data-tema="oscuro"] .estado-final {
+  background: rgba(220, 38, 38, 0.18);
+  border-color: rgba(220, 38, 38, 0.38);
+  color: #fca5a5;
+}
+
 .cambio-estado h3 {
   margin: 0 0 8px;
   font-size: 13px;

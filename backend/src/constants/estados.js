@@ -4,7 +4,7 @@
  * PENDIENTE  → el ciudadano lo envió, el admin aún no lo revisa.
  * EN_PROCESO → hay un equipo trabajando en la falla.
  * COMPLETADO → la falla fue resuelta y verificada.
- * RECHAZADO  → duplicado, fuera de alcance o sin verificable.
+ * RECHAZADO  → duplicado, fuera de alcance o sin verificable; estado terminal.
  * ARCHIVADO  → cierre administrativo; estado terminal.
  */
 const ESTADOS = {
@@ -19,7 +19,7 @@ const TRANSICIONES_PERMITIDAS = {
   PENDIENTE: ["EN_PROCESO", "RECHAZADO", "ARCHIVADO"],
   EN_PROCESO: ["COMPLETADO", "RECHAZADO", "ARCHIVADO"],
   COMPLETADO: ["ARCHIVADO"],
-  RECHAZADO: ["ARCHIVADO"],
+  RECHAZADO: [],
   ARCHIVADO: [],
 };
 
