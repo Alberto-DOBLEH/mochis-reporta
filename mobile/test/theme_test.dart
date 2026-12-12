@@ -10,10 +10,10 @@ void main() {
 
     final oscuro = AppTheme.dark.extension<AppPalette>();
     expect(oscuro, isNotNull);
-    expect(oscuro!.background, const Color(0xFF0B1220));
-    expect(oscuro.surface, const Color(0xFF111C2E));
-    expect(oscuro.text, const Color(0xFFE2E8F0));
-    expect(oscuro.accent, const Color(0xFF5EEAD4));
+    expect(oscuro!.background, const Color(0xFF131112));
+    expect(oscuro.surface, const Color(0xFF1B1919));
+    expect(oscuro.text, const Color(0xFFF7F8F5));
+    expect(oscuro.accent, const Color(0xFF7FCB8A));
 
     final claro = AppTheme.light.extension<AppPalette>();
     expect(claro, isNotNull);

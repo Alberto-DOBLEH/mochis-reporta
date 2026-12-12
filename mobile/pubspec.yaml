@@ -28,3 +28,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/images/logo.png
+    - assets/images/logo_claro.png
+
+  # Fraunces (SIL OFL, ver assets/fonts/OFL.txt): títulos de marca, como en la web.
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf

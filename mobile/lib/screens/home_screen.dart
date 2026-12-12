@@ -52,7 +52,20 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mochis Reporta'),
+        // Alineado a la izquierda: el logo y el nombre necesitan el ancho
+        // que el título centrado reserva simétricamente para las acciones.
+        centerTitle: false,
+        titleSpacing: 16,
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LogoMarca(tamano: 38, sobreOscuro: true),
+            SizedBox(width: 10),
+            Flexible(
+              child: Text('Mochis Reporta', overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
         actions: const [BotonTema(compacto: true)],
       ),
       body: IndexedStack(
@@ -65,8 +78,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _nuevoReporte,
-        backgroundColor: AppColors.amber,
-        foregroundColor: const Color(0xFF422006),
         icon: const Icon(Icons.add_photo_alternate_outlined),
         label: const Text('Nuevo reporte'),
       ),

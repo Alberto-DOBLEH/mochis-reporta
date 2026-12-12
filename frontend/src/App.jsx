@@ -4,6 +4,7 @@ import LoginAdmin from "./components/LoginAdmin";
 import AdminDashboard from "./components/AdminDashboard";
 import MapaPublico from "./components/MapaPublico";
 import { ToastProvider } from "./components/Toast";
+import Logo from "./components/Logo";
 
 function usarRutaHash() {
   const [ruta, setRuta] = useState(() => window.location.hash);
@@ -28,7 +29,7 @@ function Contenido() {
   if (cargando) {
     return (
       <div className="splash">
-        <div className="splash-mark">SP</div>
+        <Logo tamano="grande" />
         <div className="spinner" aria-label="Cargando" />
         <p>Verificando sesión...</p>
       </div>

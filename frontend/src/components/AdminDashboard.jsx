@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { apiFetch } from "../services/api";
 import PanelReportes from "./PanelReportes";
 import BotonTema from "./BotonTema";
+import Logo from "./Logo";
 import { SkeletonTarjetas } from "./Skeleton";
 import { useToast } from "./Toast";
 
@@ -79,7 +80,7 @@ export default function AdminDashboard() {
     <div className="dashboard">
       <header className="topbar">
         <div className="topbar-brand">
-          <div className="brand-mark">MR</div>
+          <Logo decorativo />
           <div>
             <strong>Mochis Reporta</strong>
             <span>Panel Municipal · Los Mochis</span>

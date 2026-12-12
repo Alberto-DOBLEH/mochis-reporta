@@ -61,7 +61,7 @@ class Reporte {
       folio: (json['folio'] ?? '').toString(),
       idCategoria: _entero(json['id_categoria']),
       categoriaNombre: (categoria['nombre'] ?? 'Servicio público').toString(),
-      categoriaColor: (categoria['color'] ?? '#0F766E').toString(),
+      categoriaColor: (categoria['color'] ?? '#126F22').toString(),
       titulo: (json['titulo'] ?? 'Sin título').toString(),
       descripcion: json['descripcion']?.toString(),
       latitud: _numero(json['latitud']),

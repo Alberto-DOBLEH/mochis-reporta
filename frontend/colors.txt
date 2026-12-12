@@ -1,0 +1,46 @@
+
+/* CSS HEX */
+--onyx: #151313ff;
+--evergreen: #273629ff;
+--porcelain: #F7F8F5ff;
+--onyx-2: #131112ff;
+--turf-green: #126F22ff;
+
+/* CSS HSL */
+--onyx: hsla(0, 5%, 8%, 1);
+--evergreen: hsla(128, 16%, 18%, 1);
+--porcelain: hsla(80, 18%, 97%, 1);
+--onyx-2: hsla(330, 6%, 7%, 1);
+--turf-green: hsla(130, 72%, 25%, 1);
+
+/* SCSS HEX */
+$onyx: #151313ff;
+$evergreen: #273629ff;
+$porcelain: #F7F8F5ff;
+$onyx-2: #131112ff;
+$turf-green: #126F22ff;
+
+/* SCSS HSL */
+$onyx: hsla(0, 5%, 8%, 1);
+$evergreen: hsla(128, 16%, 18%, 1);
+$porcelain: hsla(80, 18%, 97%, 1);
+$onyx-2: hsla(330, 6%, 7%, 1);
+$turf-green: hsla(130, 72%, 25%, 1);
+
+/* SCSS RGB */
+$onyx: rgba(21, 19, 19, 1);
+$evergreen: rgba(39, 54, 41, 1);
+$porcelain: rgba(247, 248, 245, 1);
+$onyx-2: rgba(19, 17, 18, 1);
+$turf-green: rgba(18, 111, 34, 1);
+
+/* SCSS Gradient */
+$gradient-top: linear-gradient(0deg, #151313ff, #273629ff, #F7F8F5ff, #131112ff, #126F22ff);
+$gradient-right: linear-gradient(90deg, #151313ff, #273629ff, #F7F8F5ff, #131112ff, #126F22ff);
+$gradient-bottom: linear-gradient(180deg, #151313ff, #273629ff, #F7F8F5ff, #131112ff, #126F22ff);
+$gradient-left: linear-gradient(270deg, #151313ff, #273629ff, #F7F8F5ff, #131112ff, #126F22ff);
+$gradient-top-right: linear-gradient(45deg, #151313ff, #273629ff, #F7F8F5ff, #131112ff, #126F22ff);
+$gradient-bottom-right: linear-gradient(135deg, #151313ff, #273629ff, #F7F8F5ff, #131112ff, #126F22ff);
+$gradient-top-left: linear-gradient(225deg, #151313ff, #273629ff, #F7F8F5ff, #131112ff, #126F22ff);
+$gradient-bottom-left: linear-gradient(315deg, #151313ff, #273629ff, #F7F8F5ff, #131112ff, #126F22ff);
+$gradient-radial: radial-gradient(#151313ff, #273629ff, #F7F8F5ff, #131112ff, #126F22ff);

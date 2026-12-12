@@ -10,7 +10,7 @@ class Categoria {
     required this.nombre,
     this.descripcion,
     this.icono,
-    this.color = '#0F766E',
+    this.color = '#126F22',
   });
 
   factory Categoria.fromJson(Map<String, dynamic> json) {
@@ -21,7 +21,7 @@ class Categoria {
       nombre: (json['nombre'] ?? '').toString(),
       descripcion: json['descripcion']?.toString(),
       icono: json['icono']?.toString(),
-      color: (json['color'] ?? '#0F766E').toString(),
+      color: (json['color'] ?? '#126F22').toString(),
     );
   }
 }

@@ -131,7 +131,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
                 const SeccionTitulo(
                   titulo: 'Tu privacidad',
                   icono: Icons.shield_outlined,
-                  color: AppColors.amber,
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -158,20 +157,33 @@ class _AjustesScreenState extends State<AjustesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SeccionTitulo(
-                  titulo: 'Acerca de',
-                  icono: Icons.location_city_outlined,
+                Row(
+                  children: [
+                    const LogoMarca(tamano: 64),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppConfig.appName,
+                            style: TextStyle(
+                              color: context.palette.text,
+                              fontFamily: AppColors.fuenteMarca,
+                              fontVariations: const [
+                                FontVariation('SOFT', 100),
+                                FontVariation('wght', 800),
+                              ],
+                              fontSize: 20,
+                            ),
+                          ),
+                          Text(AppConfig.ciudad, style: textoSecundario),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  '${AppConfig.appName} · ${AppConfig.ciudad}',
-                  style: TextStyle(
-                    color: context.palette.text,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 6),
                 Text(
                   'Atiende únicamente reportes dentro de Los Mochis, Sinaloa.',
                   style: textoSecundario,

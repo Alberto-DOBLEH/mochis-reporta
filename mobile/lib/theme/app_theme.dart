@@ -3,18 +3,30 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const primary = Color(0xFF0F766E);
-  static const primaryDark = Color(0xFF115E59);
-  static const primaryLight = Color(0xFF14B8A6);
-  static const primarySoft = Color(0xFFCCFBF1);
+  // Paleta del logo (frontend/colors.txt), igual que la web.
+  static const onyx = Color(0xFF151313);
+  static const onyx2 = Color(0xFF131112);
+  static const evergreen = Color(0xFF273629);
+  static const porcelain = Color(0xFFF7F8F5);
+  static const turfGreen = Color(0xFF126F22);
+
+  // Roles: porcelain ~60 %, onyx ~25 %, evergreen ~10 % (barra superior),
+  // turf green ~5 % (acciones y elementos activos).
+  static const primary = turfGreen;
+  static const primaryDark = Color(0xFF0E5A1B);
+  static const primaryLight = Color(0xFF7FCB8A);
+  static const primarySoft = Color(0xFFE3EFE3);
   static const amber = Color(0xFFF59E0B);
-  static const background = Color(0xFFF8FAFC);
+  static const background = porcelain;
   static const surface = Colors.white;
-  static const surfaceAlt = Color(0xFFF1F5F9);
-  static const text = Color(0xFF0F172A);
-  static const muted = Color(0xFF64748B);
-  static const hint = Color(0xFF94A3B8);
-  static const border = Color(0xFFE2E8F0);
+  static const surfaceAlt = Color(0xFFEEF1EB);
+  static const text = onyx;
+  static const muted = Color(0xFF5A625A);
+  static const hint = Color(0xFF8A938A);
+  static const border = Color(0xFFDDE2D8);
+
+  /// Fuente de marca: serif gruesa y redondeada como las letras "MR".
+  static const fuenteMarca = 'Fraunces';
   static const danger = Color(0xFFDC2626);
   static const success = Color(0xFF16A34A);
   static const info = Color(0xFF2563EB);
@@ -43,6 +55,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.infoText,
     required this.warningText,
     required this.shadow,
+    required this.marca,
   });
 
   final Color background;
@@ -65,17 +78,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color warningText;
   final Color shadow;
 
+  /// Fondo de las zonas de marca (barra superior): evergreen.
+  final Color marca;
+
   static const light = AppPalette(
-    background: Color(0xFFF8FAFC),
+    background: AppColors.porcelain,
     surface: Colors.white,
-    surfaceAlt: Color(0xFFF1F5F9),
-    text: Color(0xFF0F172A),
-    muted: Color(0xFF64748B),
-    hint: Color(0xFF94A3B8),
-    border: Color(0xFFE2E8F0),
-    primarySoft: Color(0xFFCCFBF1),
-    accent: Color(0xFF0F766E),
-    onAccentSoft: Color(0xFF115E59),
+    surfaceAlt: Color(0xFFEEF1EB),
+    text: AppColors.onyx,
+    muted: Color(0xFF5A625A),
+    hint: Color(0xFF8A938A),
+    border: Color(0xFFDDE2D8),
+    primarySoft: Color(0xFFE3EFE3),
+    accent: AppColors.turfGreen,
+    onAccentSoft: Color(0xFF0E5A1B),
+    marca: AppColors.evergreen,
     successSoft: Color(0xFFF0FDF4),
     dangerSoft: Color(0xFFFEF2F2),
     warningSoft: Color(0xFFFFFBE6),
@@ -84,25 +101,26 @@ class AppPalette extends ThemeExtension<AppPalette> {
     dangerText: Color(0xFFB91C1C),
     infoText: Color(0xFF1D4ED8),
     warningText: Color(0xFF92400E),
-    shadow: Color(0x1A0F172A),
+    shadow: Color(0x1A151313),
   );
 
   static const dark = AppPalette(
-    background: Color(0xFF0B1220),
-    surface: Color(0xFF111C2E),
-    surfaceAlt: Color(0xFF16243A),
-    text: Color(0xFFE2E8F0),
-    muted: Color(0xFF94A3B8),
-    hint: Color(0xFF64748B),
-    border: Color(0xFF24344F),
-    primarySoft: Color(0xFF134E4A),
-    accent: Color(0xFF5EEAD4),
-    onAccentSoft: Color(0xFF99F6E4),
+    background: AppColors.onyx2,
+    surface: Color(0xFF1B1919),
+    surfaceAlt: Color(0xFF222823),
+    text: AppColors.porcelain,
+    muted: Color(0xFFA6AEA4),
+    hint: Color(0xFF6E776D),
+    border: Color(0xFF323A32),
+    primarySoft: Color(0xFF1E3322),
+    accent: Color(0xFF7FCB8A),
+    onAccentSoft: Color(0xFFA8DCB0),
+    marca: Color(0xFF1C261D),
     successSoft: Color(0x1F16A34A),
     dangerSoft: Color(0x1FDC2626),
     warningSoft: Color(0x1FF59E0B),
     warningBorder: Color(0xFFB45309),
-    successText: Color(0xFF6EE7B7),
+    successText: Color(0xFF9FD3A7),
     dangerText: Color(0xFFFCA5A5),
     infoText: Color(0xFF93C5FD),
     warningText: Color(0xFFFCD34D),
@@ -130,6 +148,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? infoText,
     Color? warningText,
     Color? shadow,
+    Color? marca,
   }) {
     return AppPalette(
       background: background ?? this.background,
@@ -151,6 +170,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       infoText: infoText ?? this.infoText,
       warningText: warningText ?? this.warningText,
       shadow: shadow ?? this.shadow,
+      marca: marca ?? this.marca,
     );
   }
 
@@ -177,6 +197,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       infoText: Color.lerp(infoText, other.infoText, t)!,
       warningText: Color.lerp(warningText, other.warningText, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,
+      marca: Color.lerp(marca, other.marca, t)!,
     );
   }
 }
@@ -244,16 +265,22 @@ class AppTheme {
               fontWeight: FontWeight.w700,
             ),
           ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         centerTitle: true,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: p.marca,
+        foregroundColor: AppColors.porcelain,
+        titleTextStyle: const TextStyle(
+          fontFamily: AppColors.fuenteMarca,
+          fontVariations: [FontVariation('SOFT', 100), FontVariation('wght', 800)],
+          fontSize: 20,
+          color: AppColors.porcelain,
+        ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        titleTextStyle: TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -272,7 +299,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderSide: BorderSide(color: p.accent, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),

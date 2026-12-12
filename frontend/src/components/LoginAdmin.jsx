@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import BotonTema from "./BotonTema";
+import Logo from "./Logo";
 import { useToast } from "./Toast";
 
 // Solo en desarrollo se precargan las credenciales de prueba.
@@ -31,7 +32,7 @@ export default function LoginAdmin() {
   return (
     <main className="auth-page" id="contenido-principal" tabIndex={-1}>
       <section className="auth-brand">
-        <div className="brand-mark brand-mark-large">MR</div>
+        <Logo tamano="grande" />
         <p className="eyebrow">Los Mochis, Sinaloa</p>
         <h1>Mochis Reporta</h1>
         <p className="auth-brand-copy">

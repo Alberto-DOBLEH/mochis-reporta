@@ -299,3 +299,33 @@ class EsqueletoMapa extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EsqueletoLista(mensaje: mensaje);
 }
+
+/// Logo oficial de Mochis Reporta sin fondo. [sobreOscuro] elige la versión
+/// con las letras "MR" en porcelain; si es null se decide por el tema actual.
+class LogoMarca extends StatelessWidget {
+  final double tamano;
+  final bool decorativo;
+  final bool? sobreOscuro;
+
+  const LogoMarca({
+    super.key,
+    this.tamano = 32,
+    this.decorativo = true,
+    this.sobreOscuro,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final oscuro =
+        sobreOscuro ?? Theme.of(context).brightness == Brightness.dark;
+    final logo = Image.asset(
+      oscuro ? 'assets/images/logo_claro.png' : 'assets/images/logo.png',
+      width: tamano,
+      height: tamano,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+    );
+    if (decorativo) return ExcludeSemantics(child: logo);
+    return Semantics(label: 'Logo de Mochis Reporta', image: true, child: logo);
+  }
+}
