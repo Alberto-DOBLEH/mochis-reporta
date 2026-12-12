@@ -6,7 +6,7 @@ const TRANSICIONES = {
   PENDIENTE: ["EN_PROCESO", "RECHAZADO", "ARCHIVADO"],
   EN_PROCESO: ["COMPLETADO", "RECHAZADO", "ARCHIVADO"],
   COMPLETADO: ["ARCHIVADO"],
-  RECHAZADO: ["ARCHIVADO"],
+  RECHAZADO: [],
   ARCHIVADO: [],
 };
 
@@ -241,7 +241,11 @@ export default function ReporteDetalle({
                 aria-label="Confirmar cambio de estado"
               >
                 <strong>¿Confirmar {ETIQUETAS_ESTADO[estado]}?</strong>
-                <span>El ciudadano verá este cambio en su seguimiento.</span>
+                <span>
+                  {estado === "RECHAZADO"
+                    ? "El rechazo es definitivo: después ya no se podrá cambiar el estado."
+                    : "El ciudadano verá este cambio en su seguimiento."}
+                </span>
                 <div className="confirm-acciones">
                   <button
                     type="button"
@@ -267,6 +271,12 @@ export default function ReporteDetalle({
               </button>
             )}
           </form>
+        )}
+
+        {reporte?.estado === "RECHAZADO" && (
+          <p className="estado-final">
+            Este reporte fue rechazado. Su estado ya no se puede cambiar.
+          </p>
         )}
       </div>
     </aside>

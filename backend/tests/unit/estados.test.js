@@ -19,7 +19,6 @@ test("transiciones permitidas del flujo normal", () => {
   assert.ok(esTransicionValida("EN_PROCESO", "COMPLETADO"));
   assert.ok(esTransicionValida("PENDIENTE", "RECHAZADO"));
   assert.ok(esTransicionValida("COMPLETADO", "ARCHIVADO"));
-  assert.ok(esTransicionValida("RECHAZADO", "ARCHIVADO"));
 });
 
 test("transiciones prohibidas", () => {
@@ -29,11 +28,13 @@ test("transiciones prohibidas", () => {
   assert.equal(esTransicionValida("RECHAZADO", "EN_PROCESO"), false);
 });
 
-test("ARCHIVADO es terminal", () => {
-  for (const estado of Object.values(ESTADOS)) {
-    assert.equal(esTransicionValida("ARCHIVADO", estado), false);
-  }
-});
+for (const terminal of ["RECHAZADO", "ARCHIVADO"]) {
+  test(`${terminal} es terminal`, () => {
+    for (const estado of Object.values(ESTADOS)) {
+      assert.equal(esTransicionValida(terminal, estado), false);
+    }
+  });
+}
 
 test("estados desconocidos nunca son válidos", () => {
   assert.equal(esTransicionValida("INVENTADO", "PENDIENTE"), false);
