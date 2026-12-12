@@ -29,28 +29,64 @@ const MIME_A_EXT = {
   "image/webp": ".webp",
 };
 
-const storage = multer.memoryStorage();
+// Algunos clientes (p. ej. el paquete http de Flutter) mandan las fotos como
+// application/octet-stream. Se aceptan aquí y el tipo real se decide por el
+// contenido del archivo, no por lo que declara el cliente.
+const MIME_GENERICOS = new Set(["application/octet-stream", ""]);
+
+/** Tipo de imagen según sus primeros bytes, o null si no es JPEG, PNG ni WebP. */
+const tipoPorContenido = (buffer) => {
+  if (!buffer || buffer.length < 12) return null;
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "image/jpeg";
+  if (buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return "image/png";
+  }
+  if (
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  return null;
+};
+
+const errorDeFormato = () => {
+  const error = new Error("Formato de imagen no permitido. Usa JPEG, PNG o WebP.");
+  error.statusCode = 400;
+  return error;
+};
 
 const fileFilter = (req, file, cb) => {
-  if (!MIME_A_EXT[file.mimetype]) {
-    const error = new Error(
-      "Formato de imagen no permitido. Usa JPEG, PNG o WebP.",
-    );
-    error.statusCode = 400;
-    return cb(error);
+  if (!MIME_A_EXT[file.mimetype] && !MIME_GENERICOS.has(file.mimetype || "")) {
+    return cb(errorDeFormato());
   }
 
   return cb(null, true);
 };
 
-const subirImagenes = multer({
-  storage,
+const recibirFotos = multer({
+  storage: multer.memoryStorage(),
   fileFilter,
   limits: {
     fileSize: MAX_TAMANO_IMAGEN,
     files: MAX_IMAGENES,
   },
 }).array("fotos", MAX_IMAGENES);
+
+/** Recibe las fotos y fija su MIME según el contenido real del archivo. */
+const subirImagenes = (req, res, next) => {
+  recibirFotos(req, res, (error) => {
+    if (error) return next(error);
+
+    for (const archivo of req.files || []) {
+      const tipo = tipoPorContenido(archivo.buffer);
+      if (!tipo) return next(errorDeFormato());
+      archivo.mimetype = tipo;
+    }
+
+    return next();
+  });
+};
 
 const guardarEnCloudinary = async (config, archivos) => {
   const resultados = await Promise.allSettled(
@@ -140,6 +176,7 @@ module.exports = {
   MAX_TAMANO_IMAGEN,
   DIRECTORIO_UPLOADS,
   URL_PUBLICA,
+  tipoPorContenido,
   subirImagenes,
   guardarEvidencias,
   eliminarEvidencias,

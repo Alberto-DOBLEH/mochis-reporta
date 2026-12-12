@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../config/app_config.dart';
 import 'dispositivo_service.dart';
@@ -52,7 +53,13 @@ class ApiService {
 
       for (final ruta in rutasFotos) {
         if (ruta.isEmpty || !File(ruta).existsSync()) continue;
-        peticion.files.add(await http.MultipartFile.fromPath('fotos', ruta));
+        peticion.files.add(
+          await http.MultipartFile.fromPath(
+            'fotos',
+            ruta,
+            contentType: _tipoDeImagen(ruta),
+          ),
+        );
       }
 
       final respuesta = await peticion.send();
@@ -66,6 +73,17 @@ class ApiService {
     } catch (error) {
       throw ApiException('No se pudo enviar el reporte: $error');
     }
+  }
+
+  /// Tipo MIME de la foto según su extensión. Sin él, `http` la manda como
+  /// application/octet-stream.
+  static MediaType _tipoDeImagen(String ruta) {
+    final extension = ruta.split('.').last.toLowerCase();
+    return switch (extension) {
+      'png' => MediaType('image', 'png'),
+      'webp' => MediaType('image', 'webp'),
+      _ => MediaType('image', 'jpeg'),
+    };
   }
 
   static Future<dynamic> _ejecutar(

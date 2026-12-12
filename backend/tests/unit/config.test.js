@@ -14,6 +14,8 @@ const {
   guardarEvidencias,
   eliminarEvidencias,
   urlAbsoluta,
+  tipoPorContenido,
+  subirImagenes,
 } = require("../../src/config/uploads");
 const validateEnv = require("../../src/config/validateEnv");
 
@@ -91,6 +93,65 @@ describe("uploads", () => {
   });
 
   after(() => fs.rmSync(DIRECTORIO, { recursive: true, force: true }));
+});
+
+describe("tipo de las fotos", () => {
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
+  const WEBP = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBPVP8 ")]);
+
+  test("reconoce JPEG, PNG y WebP por su contenido", () => {
+    assert.equal(tipoPorContenido(JPEG), "image/jpeg");
+    assert.equal(tipoPorContenido(PNG), "image/png");
+    assert.equal(tipoPorContenido(WEBP), "image/webp");
+    assert.equal(tipoPorContenido(Buffer.from("<?php echo 1; ?>")), null);
+    assert.equal(tipoPorContenido(Buffer.alloc(0)), null);
+  });
+
+  const enviar = (archivos) =>
+    new Promise((resolve) => {
+      const limite = "----mochis";
+      const partes = archivos.map(({ tipo, datos }) =>
+        Buffer.concat([
+          Buffer.from(
+            `--${limite}\r\nContent-Disposition: form-data; name="fotos"; filename="foto.jpg"\r\n` +
+              `Content-Type: ${tipo}\r\n\r\n`,
+          ),
+          datos,
+          Buffer.from("\r\n"),
+        ]),
+      );
+      const cuerpo = Buffer.concat([...partes, Buffer.from(`--${limite}--\r\n`)]);
+      const { Readable } = require("stream");
+      const req = Readable.from([cuerpo]);
+      req.headers = {
+        "content-type": `multipart/form-data; boundary=${limite}`,
+        "content-length": String(cuerpo.length),
+      };
+      subirImagenes(req, {}, (error) => resolve({ error, req }));
+    });
+
+  test("acepta una foto JPEG enviada como application/octet-stream", async () => {
+    const { error, req } = await enviar([{ tipo: "application/octet-stream", datos: JPEG }]);
+    assert.equal(error, undefined);
+    assert.equal(req.files[0].mimetype, "image/jpeg");
+  });
+
+  test("corrige el MIME declarado según el contenido", async () => {
+    const { error, req } = await enviar([{ tipo: "image/jpeg", datos: PNG }]);
+    assert.equal(error, undefined);
+    assert.equal(req.files[0].mimetype, "image/png");
+  });
+
+  test("rechaza un archivo que no es imagen aunque diga serlo", async () => {
+    const { error } = await enviar([{ tipo: "image/jpeg", datos: Buffer.from("no soy una foto") }]);
+    assert.equal(error?.statusCode, 400);
+  });
+
+  test("rechaza tipos declarados que no son imagen", async () => {
+    const { error } = await enviar([{ tipo: "text/html", datos: JPEG }]);
+    assert.equal(error?.statusCode, 400);
+  });
 });
 
 describe("validateEnv", () => {
